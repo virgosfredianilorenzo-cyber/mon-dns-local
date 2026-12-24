@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
 """Fenêtre de « Mon DNS local ». Elle ne fait qu'afficher et lancer moteur.py."""
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -16,6 +17,10 @@ sys.path.insert(0, "/usr/lib/mon-dns-local")
 import moteur  # noqa: E402
 
 MOTEUR = "/usr/lib/mon-dns-local/moteur.py"
+ICONE = "/usr/lib/mon-dns-local/icone.py"
+# Présent avec « Hidden=true », ce fichier désactive l'icône pour cet utilisateur.
+SANS_ICONE = os.path.join(GLib.get_user_config_dir(), "autostart", "mon-dns-local-icone.desktop")
+EXTENSION = "ubuntu-appindicators@ubuntu.com"
 ICONES = {"ok": "object-select-symbolic", "info": "dialog-information-symbolic",
           "alerte": "dialog-warning-symbolic"}
 STYLES = {"ok": "success", "info": "dim-label", "alerte": "warning"}
@@ -43,11 +48,19 @@ class Fenetre(Adw.ApplicationWindow):
         page.add(self.creer_accueil())
         page.add(self.creer_choix())
         page.add(self.creer_options())
+        page.add(self.creer_icone())
         page.add(self.creer_test())
 
         self.charger_reglages(moteur.lire_etat()["reglages"])
         self.rafraichir()
         GLib.timeout_add_seconds(3, self.rafraichir)
+        if self.icone_barre.get_active():
+            self.demarrer_icone()
+        if self.ligne_gnome.get_visible():
+            bulle = Adw.Toast(title="Avoir l'icône en haut à droite ?", button_label="Ajouter",
+                              timeout=0)
+            bulle.connect("button-clicked", lambda *_: self.lancer("installer-extension"))
+            self.bulles.add_toast(bulle)
 
     # --- Construction ---
 
@@ -116,6 +129,69 @@ class Fenetre(Adw.ApplicationWindow):
         self.appliquer.connect("clicked", lambda *_: self.activer())
         g.add(self.appliquer)
         return g
+
+    def creer_icone(self):
+        g = Adw.PreferencesGroup(title="Icône dans la barre du bureau")
+        self.icone_barre = Gtk.Switch(valign=Gtk.Align.CENTER,
+                                      active=not os.path.exists(SANS_ICONE))
+        self.icone_barre.connect("notify::active", self.icone_touchee)
+        ligne = Adw.ActionRow(
+            title="Afficher l'icône", activatable_widget=self.icone_barre,
+            subtitle="L'état de votre DNS et les actions courantes, toujours à portée de clic.")
+        ligne.add_suffix(self.icone_barre)
+        g.add(ligne)
+        self.ligne_gnome = Adw.ActionRow(
+            title="GNOME a besoin d'une extension", visible=False,
+            subtitle="Sans elle, GNOME n'affiche pas ce type d'icône. Elle vient de Debian.")
+        self.ajouter = Gtk.Button(label="Ajouter", valign=Gtk.Align.CENTER)
+        self.ajouter.connect("clicked", lambda *_: self.lancer("installer-extension"))
+        self.ligne_gnome.add_suffix(self.ajouter)
+        g.add(self.ligne_gnome)
+        self.icone_barre.connect("notify::active", lambda *_: self.verifier_gnome())
+        self.verifier_gnome()
+        return g
+
+    def verifier_gnome(self):
+        """Propose l'extension si GNOME ne sait pas encore afficher l'icône."""
+        gnome = "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
+        try:
+            accueille = Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+                "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                "NameHasOwner", GLib.Variant("(s)", ("org.kde.StatusNotifierWatcher",)),
+                None, Gio.DBusCallFlags.NONE, 2000).unpack()[0]
+        except GLib.Error:
+            accueille = True
+        self.ligne_gnome.set_visible(gnome and not accueille and self.icone_barre.get_active())
+
+    @staticmethod
+    def activer_extension():
+        """Active l'extension pour cet utilisateur. GNOME la charge à l'ouverture de session."""
+        source = Gio.SettingsSchemaSource.get_default()
+        if not source or not source.lookup("org.gnome.shell", True):
+            return
+        r = Gio.Settings.new("org.gnome.shell")
+        r.set_strv("disabled-extensions",
+                   [e for e in r.get_strv("disabled-extensions") if e != EXTENSION])
+        if EXTENSION not in r.get_strv("enabled-extensions"):
+            r.set_strv("enabled-extensions", r.get_strv("enabled-extensions") + [EXTENSION])
+        Gio.Settings.sync()
+
+    @staticmethod
+    def demarrer_icone():
+        # Si l'icône tourne déjà, ce second lancement s'arrête de lui-même.
+        subprocess.Popen([ICONE], start_new_session=True)
+
+    def icone_touchee(self, *_):
+        if self.icone_barre.get_active():
+            if os.path.exists(SANS_ICONE):
+                os.unlink(SANS_ICONE)
+            self.demarrer_icone()
+        else:
+            os.makedirs(os.path.dirname(SANS_ICONE), exist_ok=True)
+            with open(SANS_ICONE, "w", encoding="utf-8") as f:
+                f.write("[Desktop Entry]\nType=Application\nName=Mon DNS local\nHidden=true\n")
+            Gio.DBusActionGroup.get(Gio.bus_get_sync(Gio.BusType.SESSION), "local.mondns.Icone",
+                                    "/local/mondns/Icone").activate_action("quitter", None)
 
     def creer_test(self):
         self.groupe_test = Adw.PreferencesGroup(
@@ -208,7 +284,7 @@ class Fenetre(Adw.ApplicationWindow):
 
     def occuper(self, oui):
         self.occupe = oui
-        for w in (self.principal, self.pause, self.appliquer, self.bouton_test):
+        for w in (self.principal, self.pause, self.appliquer, self.bouton_test, self.ajouter):
             w.set_sensitive(not oui)
         self.attente.set_spinning(oui)
 
@@ -235,12 +311,16 @@ class Fenetre(Adw.ApplicationWindow):
             code = p.wait()
         except OSError:
             pass
-        GLib.idle_add(self.terminer, fin, code)
+        GLib.idle_add(self.terminer, args, fin, code)
 
-    def terminer(self, fin, code):
+    def terminer(self, args, fin, code):
         self.occuper(False)
         self.rafraichir()
-        if fin and fin["ok"]:
+        if fin and fin["ok"] and args[0] == "installer-extension":
+            self.activer_extension()
+            self.message("Encore une étape", "L'extension est installée. Fermez votre session "
+                         "puis rouvrez-la : l'icône apparaîtra en haut à droite.")
+        elif fin and fin["ok"]:
             self.bulles.add_toast(Adw.Toast(title=fin["texte"]))
         elif fin:
             self.message("Ça n'a pas marché", fin["texte"])
@@ -272,6 +352,8 @@ class Fenetre(Adw.ApplicationWindow):
         self.bouton_test.set_label("Tester")
         self.occuper(False)
         self.rafraichir()
+        # Fait défiler jusqu'aux résultats, une fois les lignes placées à l'écran.
+        GLib.timeout_add(150, lambda: self.lignes_test[-1].grab_focus() and False)
 
     def message(self, titre, texte):
         d = Adw.MessageDialog(transient_for=self, heading=titre, body=texte)
@@ -296,11 +378,18 @@ class Fenetre(Adw.ApplicationWindow):
 class Appli(Adw.Application):
     def __init__(self):
         super().__init__(application_id="local.mondns.App",
-                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+                         flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
 
     def do_activate(self):
         (self.get_active_window() or Fenetre(self)).present()
 
+    def do_command_line(self, ligne):
+        self.activate()
+        fenetre = self.get_active_window()
+        if "--tester" in ligne.get_arguments() and not fenetre.occupe:
+            fenetre.clic_test()
+        return 0
+
 
 if __name__ == "__main__":
-    sys.exit(Appli().run(None))
+    sys.exit(Appli().run(sys.argv))

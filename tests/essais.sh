@@ -60,6 +60,16 @@ sleep 2; bloquer; garder
 ok "réseau bloquant : passage au DNS du réseau" "[ \$(phase) = secours ] && ! branche && getent ahosts gnu.org"
 debloquer; garder
 ok "retour automatique au DNS local" "[ \$(phase) = actif ] && branche"
+# Réseau qui intercepte le port 53 : $1 = nx (NXDOMAIN à tout) ou a (fausse adresse à tout)
+intercepter() { ip addr add $RACINE/32 dev lo; python3 /app/tests/faux-dns.py $RACINE $1 & FAUX=$!; sleep 1; }
+liberer() { kill $FAUX; wait $FAUX 2>/dev/null; ip addr del $RACINE/32 dev lo; }
+for genre in nx a; do
+    getent ahosts wikipedia.org >/dev/null; getent ahosts debian.org >/dev/null  # chaînes en cache
+    intercepter $genre; garder
+    ok "réseau falsifiant les réponses ($genre) : secours" "[ \$(phase) = secours ] && ! branche"
+    liberer; garder
+    ok "retour automatique ensuite ($genre)" "[ \$(phase) = actif ] && branche"
+done
 systemctl kill -s KILL unbound; sleep 1; garder
 ok "Unbound tué : relancé" "[ \$(phase) = actif ] && dig +short @127.0.0.1 debian.org | grep 192"
 systemctl stop unbound; systemctl mask --runtime unbound >/dev/null 2>&1; garder
@@ -71,7 +81,9 @@ ok "activation interrompue : annulée" "[ \$(phase) = inactif ] && ! branche && 
 $M activer >/dev/null
 ok "retour comme avant" "$M desactiver && attendre 'cmp <(grep -v ^# /tmp/avant) <(grep -v ^# /etc/resolv.conf)' 5 && getent ahosts debian.org"
 ok "même type de fichier qu'à l'origine" "[ \"\$(readlink /tmp/avant)\" = \"\$(readlink /etc/resolv.conf)\" ]"
-$M activer >/dev/null
+$M activer >/dev/null; dpkg --unpack /app/dist/*.deb >/dev/null 2>&1
+ok "paquet mal installé puis retiré : DNS rendu" "dpkg --remove mon-dns-local && ! branche && getent ahosts debian.org"
+dpkg -i /app/dist/*.deb >/dev/null 2>&1; $M activer >/dev/null
 ok "désinstallation pendant que c'est actif" "dpkg --purge mon-dns-local && ! branche && getent ahosts debian.org"
 if [ $MODE = connman ]; then ok "ConnMan a repris son relais DNS" "attendre 'ss -lunp | grep 127.0.0.1%lo:53.*connmand' 5 && getent ahosts debian.org"; fi
 ok "aucun fichier oublié" "[ -z \"\$(find /etc /var/lib /usr/lib -name '*mon-dns-local*' | tee /dev/stderr)\" ]"

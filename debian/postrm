@@ -1,5 +1,11 @@
 #!/bin/sh
 set -e
+retour=/var/lib/mon-dns-local/retour.py
+if { [ "$1" = remove ] || [ "$1" = purge ]; } && [ -f "$retour" ]; then
+    # Le retour au DNS d'origine n'a pas eu lieu (paquet mal installé).
+    python3 -I "$retour" desactiver || true
+    rm -f /etc/systemd/system/*.wants/mon-dns-local-gardien.*
+fi
 if [ "$1" = purge ]; then
     rm -rf /var/lib/mon-dns-local
 fi

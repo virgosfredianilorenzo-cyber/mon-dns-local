@@ -21,10 +21,11 @@ import sys
 import tempfile
 import time
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 DOSSIER = "/var/lib/mon-dns-local"
 ETAT = f"{DOSSIER}/etat.json"
+RETOUR = f"{DOSSIER}/retour.py"
 VERROU = "/run/mon-dns-local.lock"
 SONDE = "/run/mon-dns-local.sonde"
 RESOLV = "/etc/resolv.conf"
@@ -37,9 +38,7 @@ MARQUE = "# Géré par « Mon DNS local »"
 UNITES = ["mon-dns-local-gardien.path", "mon-dns-local-gardien.timer"]
 
 NOMS_TEST = ["debian.org", "wikipedia.org", "afnic.fr"]
-# Domaines non signés : un nom au hasard y oblige Unbound à sortir sur le
-# réseau, alors que son cache pourrait masquer une panne.
-DOMAINES_SONDE = ["wikipedia.org", "github.com", "gnu.org"]
+DOMAINES_SIGNES = ["debian.org", "afnic.fr", "internet.nl"]
 
 FOURNISSEURS = {
     "fdn": {
@@ -213,17 +212,31 @@ def unbound_vivant():
 
 
 def unbound_resout():
-    """Au moins deux noms connus sont résolus."""
-    return sum(trouve(interroger("127.0.0.1", n, 5)) for n in NOMS_TEST) >= 2
+    """Au moins deux noms connus sont résolus, dont un à la signature vérifiée.
+
+    La signature compte : un réseau peut intercepter le DNS et répondre
+    n'importe quoi, y compris « ce nom n'existe pas ».
+    """
+    reponses = [r for r in (interroger("127.0.0.1", n, 5) for n in NOMS_TEST) if trouve(r)]
+    return len(reponses) >= 2 and any(r["valide"] for r in reponses)
 
 
 def unbound_sort():
     """Unbound joint-il vraiment Internet, sans l'aide de son cache ?"""
-    for domaine in DOMAINES_SONDE:
-        rep = interroger("127.0.0.1", f"mdl-{secrets.token_hex(4)}.{domaine}", 5)
-        if rep and rep["code"] in (0, 3):
+    if os.geteuid() == 0 and all(
+            lancer("unbound-control", "flush", n).returncode == 0 for n in NOMS_TEST):
+        return unbound_resout()
+    # Sans droits, impossible de vider le cache : un nom au hasard dans une zone
+    # signée. Seul le vrai serveur peut prouver qu'il n'existe pas.
+    for domaine in DOMAINES_SIGNES:
+        rep = interroger("127.0.0.1", f"{nom_au_hasard()}.{domaine}", 5)
+        if rep and rep["code"] in (0, 3) and rep["valide"]:
             return True
     return False
+
+
+def nom_au_hasard():
+    return "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(12))
 
 
 def patienter(test, secondes):
@@ -522,7 +535,16 @@ def activer(reglages):
             raise
     etat.update(phase="actif", reglages=reglages, raison=None, fin_pause=None)
     ecrire_etat(etat)
+    copier_retour()
     return "Votre DNS local est actif."
+
+
+def copier_retour():
+    """Garde une copie du moteur : si le paquet est retiré alors qu'il était mal
+    installé, dpkg saute l'étape qui rend le DNS d'origine, et cette copie la joue."""
+    moteur = lire(os.path.realpath(__file__))
+    if moteur and lire(RETOUR) != moteur:
+        ecrire(RETOUR, moteur)
 
 
 def desactiver():
@@ -534,6 +556,7 @@ def desactiver():
     if not rendre_connman() and conf:
         redemarrer("unbound.service")
     ecrire_etat({"phase": "inactif", "reglages": etat["reglages"]})
+    effacer(RETOUR)
     if not patienter(systeme_resout, 8):
         return ("Configuration d'origine rétablie, mais Internet ne répond pas pour "
                 "l'instant. Vérifiez votre connexion.")
@@ -554,8 +577,10 @@ def reprendre(etat):
     """Retour depuis une pause ou un secours, si Unbound est de nouveau utilisable."""
     if not unbound_vivant() and not relancer_unbound():
         return False
-    # Oublie les serveurs marqués injoignables pendant la coupure.
+    # Oublie les serveurs injoignables et les réponses refusées pendant la coupure.
     lancer("unbound-control", "flush_infra", "all")
+    lancer("unbound-control", "flush_bogus")
+    lancer("unbound-control", "flush_negative")
     if not unbound_sort():
         return False
     actualiser_sauvegarde(etat)
@@ -607,6 +632,7 @@ def garder():
     elif phase == "secours":
         reprendre(etat)
     elif phase == "actif":
+        copier_retour()
         if not unbound_vivant():
             # L'IPv6 a pu être coupé depuis : on régénère avant de relancer.
             poser_conf_unbound(texte_unbound(etat["reglages"]))
@@ -615,8 +641,8 @@ def garder():
                 return
         if etat["reglages"]["secours"] and sonde_due() and not unbound_sort() \
                 and reseau_repond(etat):
-            passer_en_secours(etat, "Ce réseau bloque le DNS local (Wi-Fi public à valider, "
-                                    "ou réseau filtré).")
+            passer_en_secours(etat, "Ce réseau bloque ou détourne le DNS local (Wi-Fi public "
+                                    "à valider, ou réseau filtré).")
             return
         if os.path.exists(CONF_RESOLVED) and via_resolved():
             return
@@ -667,11 +693,11 @@ def tester():
         bilan.append(("ok", "Il trouve les sites", "Votre DNS local joint bien Internet."))
     else:
         bilan.append(("alerte", "Il ne trouve pas les sites",
-                      "Internet est coupé, ou ce réseau bloque votre DNS local."))
+                      "Internet est coupé, ou ce réseau bloque ou détourne votre DNS local."))
         return bilan
 
     # Un nom inexistant tiré au hasard n'est jamais en mémoire.
-    nom = f"mdl-{secrets.token_hex(4)}.{DOMAINES_SONDE[0]}"
+    nom = f"{nom_au_hasard()}.wikipedia.org"
     neuf, connu = interroger("127.0.0.1", nom, 5), interroger("127.0.0.1", nom, 5)
     if neuf and connu:
         rapide = f"{connu['ms']:.1f}".replace(".", ",")
@@ -700,6 +726,21 @@ def tester():
 
 # --- Ligne de commande ----------------------------------------------------
 
+def installer_extension():
+    """GNOME n'affiche pas les icônes de barre sans cette extension, fournie par Debian."""
+    etape("Installation de l'extension GNOME…")
+    commande = ["apt-get", "install", "-y", "--no-install-recommends",
+                "gnome-shell-extension-appindicator"]
+    if lancer(*commande, delai=300).returncode:
+        lancer("apt-get", "update", delai=300)
+        r = lancer(*commande, delai=300)
+        if r.returncode:
+            raise Echec("L'extension n'a pas pu être installée. Vérifiez votre connexion, et "
+                        "qu'aucune autre installation n'est en cours. Détail : "
+                        + r.stderr.strip()[-200:])
+    return "Extension installée."
+
+
 def main():
     global EN_JSON
     p = argparse.ArgumentParser(prog="mon-dns-local", description="Votre propre résolveur DNS.")
@@ -716,6 +757,7 @@ def main():
     sp.add_parser("reprendre", help="mettre fin à la pause")
     sp.add_parser("tester", help="diagnostic en langage simple")
     sp.add_parser("etat", help="état actuel")
+    sp.add_parser("installer-extension", help="GNOME : permettre l'icône dans la barre")
     sp.add_parser("garder", help=argparse.SUPPRESS)
     args = p.parse_args()
     EN_JSON = args.json
@@ -754,6 +796,8 @@ def main():
                 message = desactiver()
             elif args.action == "pause":
                 message = suspendre(args.minutes)
+            elif args.action == "installer-extension":
+                message = installer_extension()
             else:
                 etat = lire_etat()
                 if etat["phase"] not in ("pause", "secours"):

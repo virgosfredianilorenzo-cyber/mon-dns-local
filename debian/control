@@ -4,7 +4,7 @@ Section: net
 Priority: optional
 Architecture: all
 Maintainer: Mon DNS local <noreply@example.invalid>
-Depends: unbound (>= 1.17), ca-certificates, iproute2, systemd, python3 (>= 3.11), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.2), adwaita-icon-theme, pkexec, polkitd
+Depends: unbound (>= 1.17), ca-certificates, iproute2, procps, systemd, python3 (>= 3.11), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.2), adwaita-icon-theme, gir1.2-gtk-3.0, gir1.2-ayatanaappindicator3-0.1, pkexec, polkitd
 Recommends: mate-polkit | polkit-1-auth-agent
 Description: votre propre résolveur DNS, en un clic
  Installe et configure Unbound pour que cet ordinateur cherche lui-même les

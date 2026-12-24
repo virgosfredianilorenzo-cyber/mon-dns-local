@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Icône Mon DNS local
+Comment=État et actions de votre DNS local dans la barre
+Exec=/usr/lib/mon-dns-local/icone.py
+Icon=mon-dns-local
+NoDisplay=true
+X-GNOME-Autostart-Delay=3
