@@ -12,11 +12,11 @@ The app is available in English, French and Spanish: it follows your session's l
 
 ## Install
 
-1. [Download the `.deb` package](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/dist/mon-dns-local_0.3.0_all.deb), then open a terminal in the folder that contains it.
+1. [Download the `.deb` package](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/dist/mon-dns-local_0.3.1_all.deb), then open a terminal in the folder that contains it.
 2. Run this command, then type your password:
 
    ```
-   sudo apt install ./mon-dns-local_0.3.0_all.deb
+   sudo apt install ./mon-dns-local_0.3.1_all.deb
    ```
 
 3. Open **Mon DNS local** from the applications menu and click **Turn on**.

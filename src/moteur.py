@@ -32,7 +32,7 @@ except ImportError:  # copie de secours RETOUR, jouée une fois le paquet retir�
     def tr(texte):
         return texte
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 
 DOSSIER = "/var/lib/mon-dns-local"
 ETAT = f"{DOSSIER}/etat.json"
@@ -333,6 +333,9 @@ def texte_unbound(reglages):
         "    serve-expired-client-timeout: 1800",
         "    msg-cache-size: 16m",
         "    rrset-cache-size: 32m",
+        "    # Certains réseaux annoncent un IPv6 qui ne mène nulle part : l'essayer en",
+        "    # premier coûte plusieurs secondes. Il reste utilisé s'il est seul.",
+        "    prefer-ip4: yes",
         "    # Reprise rapide après une coupure réseau",
         "    infra-keep-probing: yes",
         "    # Demande à Firefox de ne pas activer de lui-même son propre DNS (DoH)",
@@ -364,6 +367,14 @@ def occupant_du_port():
 def relancer_unbound():
     lancer("systemctl", "enable", "unbound.service")
     return redemarrer("unbound.service") and patienter(unbound_vivant, 10)
+
+
+def actualiser_conf_unbound(etat):
+    """Après une mise à jour de l'application, ou si l'IPv6 a été coupé ou rétabli."""
+    texte = texte_unbound(etat["reglages"])
+    if lire(CONF_UNBOUND) != texte:
+        poser_conf_unbound(texte)
+        relancer_unbound()
 
 
 def poser_conf_unbound(texte):
@@ -587,6 +598,7 @@ def suspendre(minutes):
 
 def reprendre(etat):
     """Retour depuis une pause ou un secours, si Unbound est de nouveau utilisable."""
+    actualiser_conf_unbound(etat)
     if not unbound_vivant() and not relancer_unbound():
         return False
     # Oublie les serveurs injoignables et les réponses refusées pendant la coupure.
@@ -647,12 +659,10 @@ def garder():
         reprendre(etat)
     elif phase == "actif":
         copier_retour()
-        if not unbound_vivant():
-            # L'IPv6 a pu être coupé depuis : on régénère avant de relancer.
-            poser_conf_unbound(texte_unbound(etat["reglages"]))
-            if not relancer_unbound():
-                passer_en_secours(etat, "Unbound ne démarre plus.")
-                return
+        actualiser_conf_unbound(etat)
+        if not unbound_vivant() and not relancer_unbound():
+            passer_en_secours(etat, "Unbound ne démarre plus.")
+            return
         if etat["reglages"]["secours"] and sonde_due() and not unbound_sort() \
                 and reseau_repond(etat):
             passer_en_secours(etat, "Ce réseau bloque ou détourne le DNS local (Wi-Fi public "
