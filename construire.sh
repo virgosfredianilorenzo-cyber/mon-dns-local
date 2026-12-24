@@ -17,6 +17,7 @@ install -Dm644 data/local.mondns.policy "$r/usr/share/polkit-1/actions/local.mon
 install -Dm644 data/local.mondns.App.desktop "$r/usr/share/applications/local.mondns.App.desktop"
 install -Dm644 data/mon-dns-local.svg "$r/usr/share/icons/hicolor/scalable/apps/mon-dns-local.svg"
 install -Dm644 README.md "$r/usr/share/doc/mon-dns-local/README.md"
+install -Dm644 LICENSE "$r/usr/share/doc/mon-dns-local/copyright"
 mkdir "$r/DEBIAN"
 sed "s/@VERSION@/$version/" debian/control > "$r/DEBIAN/control"
 install -m755 debian/postinst debian/prerm debian/postrm "$r/DEBIAN/"

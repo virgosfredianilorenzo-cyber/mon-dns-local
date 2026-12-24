@@ -62,3 +62,7 @@ Pour désinstaller : `sudo apt purge mon-dns-local`. Votre DNS d'origine est ré
 - `construire.sh` : fabrique le paquet dans `dist/`.
 - `tests/` : essais de bout en bout, joués dans des conteneurs et une machine virtuelle avec un faux Internet. **Ne les lancez pas sur votre PC** : ils modifient la configuration réseau.
 - Réglages d'Unbound : `/etc/unbound/unbound.conf.d/mon-dns-local.conf`.
+
+## Licence
+
+Ce projet est sous [licence MIT](LICENSE) : vous pouvez l'utiliser, le modifier et le partager librement, en conservant la mention de licence. Il est fourni sans garantie.
