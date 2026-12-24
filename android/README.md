@@ -1,10 +1,12 @@
 # Mon DNS local, version Android
 
+**Français** · [Español](README.es.md) · [English](README.en.md)
+
 Une application pour téléphones et tablettes Android qui fait de l'appareil son propre résolveur DNS, grâce à Unbound. Il ne dépend plus du DNS de votre opérateur ni d'un DNS public.
 
 ![L'écran de l'application, DNS local actif](docs/capture.png)
 
-> **Version d'essai (0.1.0).** Elle a passé les essais complets dans un téléphone simulé sous Android 9, avec un faux Internet, et un premier utilisateur confirme qu'elle fonctionne sur son appareil. Les différentes versions d'Android, les tablettes et l'effet sur la batterie restent à vérifier.
+> **État des essais (0.1.0).** L'application a passé les essais complets dans un téléphone simulé sous Android 9, avec un faux Internet, et un premier utilisateur confirme qu'elle fonctionne sur son appareil. Les différentes versions d'Android, les tablettes et l'effet sur la batterie restent à vérifier.
 
 Il faut **Android 8 ou plus récent**.
 

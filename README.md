@@ -1,5 +1,7 @@
 # Mon DNS local
 
+**Français** · [Español](README.es.md) · [English](README.en.md)
+
 Une application pour Debian 12 et 13 qui fait de votre ordinateur son propre résolveur DNS, grâce à Unbound. Votre PC ne dépend plus du DNS de votre opérateur ni d'un DNS public.
 
 ![La fenêtre de l'application, DNS local actif](docs/capture.png)
@@ -74,7 +76,7 @@ Pour désinstaller : `sudo apt purge mon-dns-local`. Votre DNS d'origine est ré
 
 ## Version Android
 
-Une version pour téléphones et tablettes (Android 8 ou plus récent) se trouve dans le dossier [`android`](android/README.md), avec son [APK à télécharger](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/android/dist/mon-dns-local-android_0.1.0.apk) et son guide d'installation. Cette version Android est une version d'essai.
+Une version pour téléphones et tablettes (Android 8 ou plus récent) se trouve dans le dossier [`android`](android/README.md), avec son [APK à télécharger](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/android/dist/mon-dns-local-android_0.1.0.apk) et son guide d'installation.
 
 ## Licence
 
