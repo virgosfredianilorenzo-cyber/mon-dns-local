@@ -63,6 +63,10 @@ Pour désinstaller : `sudo apt purge mon-dns-local`. Votre DNS d'origine est ré
 - `tests/` : essais de bout en bout, joués dans des conteneurs et une machine virtuelle avec un faux Internet. **Ne les lancez pas sur votre PC** : ils modifient la configuration réseau.
 - Réglages d'Unbound : `/etc/unbound/unbound.conf.d/mon-dns-local.conf`.
 
+## Version Android
+
+Une version pour téléphones et tablettes (Android 8 ou plus récent) se trouve dans le dossier [`android`](android/README.md), avec son [APK à télécharger](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/android/dist/mon-dns-local-android_0.1.0.apk) et son guide d'installation. C'est aussi une version d'essai.
+
 ## Licence
 
 Ce projet est sous [licence MIT](LICENSE) : vous pouvez l'utiliser, le modifier et le partager librement, en conservant la mention de licence. Il est fourni sans garantie.

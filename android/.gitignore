@@ -1,0 +1,7 @@
+construction/
+lib/
+*.p12
+*.jks
+*.keystore
+*.idsig
+*-essai.apk

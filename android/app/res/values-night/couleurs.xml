@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fond">#111318</color>
+    <color name="carte">#1E2128</color>
+    <color name="texte">#E6E8ED</color>
+    <color name="texte2">#B0B6C2</color>
+    <color name="accent">#99C1F1</color>
+    <color name="sur_accent">#0B2B55</color>
+    <color name="appui">#3399C1F1</color>
+    <color name="bon">#6FD398</color>
+    <color name="alerte">#F5C062</color>
+    <color name="neutre">#8E95A3</color>
+</resources>
