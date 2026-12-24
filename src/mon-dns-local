@@ -1,0 +1,6 @@
+#!/bin/sh
+# Sans argument : la fenêtre. Avec argument : le mode terminal.
+if [ $# -eq 0 ]; then
+    exec /usr/lib/mon-dns-local/interface.py
+fi
+exec /usr/lib/mon-dns-local/moteur.py "$@"

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="local.mondns.moteur">
+    <description>Change the DNS settings of this computer</description>
+    <description xml:lang="fr">Modifier le réglage DNS de cet ordinateur</description>
+    <message>Authentication is required to change the DNS settings</message>
+    <message xml:lang="fr">Votre mot de passe est nécessaire pour modifier le réglage DNS</message>
+    <icon_name>mon-dns-local</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mon-dns-local/moteur.py</annotate>
+  </action>
+</policyconfig>

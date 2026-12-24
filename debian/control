@@ -1,0 +1,14 @@
+Package: mon-dns-local
+Version: @VERSION@
+Section: net
+Priority: optional
+Architecture: all
+Maintainer: Mon DNS local <noreply@example.invalid>
+Depends: unbound (>= 1.17), ca-certificates, iproute2, systemd, python3 (>= 3.11), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.2), adwaita-icon-theme, pkexec, polkitd
+Recommends: mate-polkit | polkit-1-auth-agent
+Description: votre propre résolveur DNS, en un clic
+ Installe et configure Unbound pour que cet ordinateur cherche lui-même les
+ adresses des sites, sans dépendre du DNS de l'opérateur ni d'un DNS public.
+ .
+ L'application vérifie qu'Unbound répond avant de modifier la connexion,
+ revient en arrière en cas d'échec et permet de rétablir le réglage d'origine.

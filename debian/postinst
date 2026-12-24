@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    # Mise à jour d'une installation active : contrôle immédiat.
+    if [ -n "$2" ] && systemctl is-active --quiet mon-dns-local-gardien.timer; then
+        systemctl start --no-block mon-dns-local-gardien.service || true
+    fi
+fi
+exit 0

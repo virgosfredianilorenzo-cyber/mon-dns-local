@@ -1,0 +1,10 @@
+#!/bin/sh
+# NetworkManager signale un changement de réseau : le gardien vérifie aussitôt.
+case "$2" in
+    up|vpn-up|vpn-down|connectivity-change)
+        if systemctl is-active --quiet mon-dns-local-gardien.timer; then
+            rm -f /run/mon-dns-local.sonde
+            systemctl start --no-block mon-dns-local-gardien.service
+        fi ;;
+esac
+exit 0

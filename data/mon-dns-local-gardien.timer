@@ -1,0 +1,10 @@
+[Unit]
+Description=Mon DNS local : passage régulier du gardien
+
+[Timer]
+OnActiveSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

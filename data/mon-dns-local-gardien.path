@@ -1,0 +1,10 @@
+[Unit]
+Description=Mon DNS local : surveille /etc/resolv.conf
+StartLimitIntervalSec=0
+
+[Path]
+PathChanged=/etc/resolv.conf
+Unit=mon-dns-local-gardien.service
+
+[Install]
+WantedBy=paths.target

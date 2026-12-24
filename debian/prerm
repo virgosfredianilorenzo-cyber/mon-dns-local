@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+case "$1" in
+    remove|deconfigure)
+        # Avant qu'Unbound ne disparaisse, rendre au système son DNS d'origine.
+        /usr/lib/mon-dns-local/moteur.py desactiver || true ;;
+esac
+exit 0

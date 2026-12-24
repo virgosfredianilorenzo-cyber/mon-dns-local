@@ -1,0 +1,8 @@
+[Unit]
+Description=Mon DNS local : vérifie que la connexion reste utilisable
+After=unbound.service network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/mon-dns-local/moteur.py garder
