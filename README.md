@@ -4,17 +4,19 @@
 
 Une application pour Debian 12 et 13 qui fait de votre ordinateur son propre résolveur DNS, grâce à Unbound. Votre PC ne dépend plus du DNS de votre opérateur ni d'un DNS public.
 
+L'application existe en français, en espagnol et en anglais : elle suit la langue de votre session, et passe à l'anglais pour toute autre langue.
+
 ![La fenêtre de l'application, DNS local actif](docs/capture.png)
 
 ![L'icône en haut à droite du bureau](docs/icone.png)
 
 ## Installer
 
-1. [Téléchargez le paquet `.deb`](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/dist/mon-dns-local_0.2.0_all.deb), puis ouvrez un terminal dans le dossier qui le contient.
+1. [Téléchargez le paquet `.deb`](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/dist/mon-dns-local_0.3.0_all.deb), puis ouvrez un terminal dans le dossier qui le contient.
 2. Lancez cette commande, puis tapez votre mot de passe :
 
    ```
-   sudo apt install ./mon-dns-local_0.2.0_all.deb
+   sudo apt install ./mon-dns-local_0.3.0_all.deb
    ```
 
 3. Ouvrez **Mon DNS local** depuis le menu des applications et cliquez sur **Activer**.
@@ -69,7 +71,7 @@ Pour désinstaller : `sudo apt purge mon-dns-local`. Votre DNS d'origine est ré
 
 ## Pour les curieux
 
-- `src/moteur.py` : toutes les actions sur le système ; `src/interface.py` : la fenêtre ; `src/icone.py` : l'icône de la barre.
+- `src/moteur.py` : toutes les actions sur le système ; `src/interface.py` : la fenêtre ; `src/icone.py` : l'icône de la barre ; `src/langues.py` : les traductions.
 - `construire.sh` : fabrique le paquet dans `dist/`.
 - `tests/` : essais de bout en bout, joués dans des conteneurs et une machine virtuelle avec un faux Internet. **Ne les lancez pas sur votre PC** : ils modifient la configuration réseau.
 - Réglages d'Unbound : `/etc/unbound/unbound.conf.d/mon-dns-local.conf`.

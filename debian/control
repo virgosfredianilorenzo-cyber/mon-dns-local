@@ -12,3 +12,7 @@ Description: votre propre résolveur DNS, en un clic
  .
  L'application vérifie qu'Unbound répond avant de modifier la connexion,
  revient en arrière en cas d'échec et permet de rétablir le réglage d'origine.
+ .
+ ES: su propio resolutor DNS. Instala y configura Unbound; interfaz en español.
+ .
+ EN: your own DNS resolver. Installs and sets up Unbound; interface in English.

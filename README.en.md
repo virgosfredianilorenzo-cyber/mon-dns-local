@@ -4,44 +4,44 @@
 
 An app for Debian 12 and 13 that turns your computer into its own DNS resolver, using Unbound. Your PC no longer depends on your internet provider's DNS or on a public DNS service.
 
-> The app's interface is in French. In this guide, button names are given in French, with a translation in brackets.
+The app is available in English, French and Spanish: it follows your session's language, and uses English for any other language.
 
-![The app window, with local DNS active](docs/capture.png)
+![The app window, with local DNS active](docs/capture.en.png)
 
-![The icon at the top right of the desktop](docs/icone.png)
+![The icon at the top right of the desktop](docs/icone.en.png)
 
 ## Install
 
-1. [Download the `.deb` package](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/dist/mon-dns-local_0.2.0_all.deb), then open a terminal in the folder that contains it.
+1. [Download the `.deb` package](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/dist/mon-dns-local_0.3.0_all.deb), then open a terminal in the folder that contains it.
 2. Run this command, then type your password:
 
    ```
-   sudo apt install ./mon-dns-local_0.2.0_all.deb
+   sudo apt install ./mon-dns-local_0.3.0_all.deb
    ```
 
-3. Open **Mon DNS local** from the applications menu and click **Activer** (turn on).
+3. Open **Mon DNS local** from the applications menu and click **Turn on**.
 
 If an earlier version is already installed, the same command updates it and keeps your settings.
 
-On some desktops, double-clicking the `.deb` file also opens a graphical installer. Installing the app does not change your DNS: nothing happens until you click "Activer".
+On some desktops, double-clicking the `.deb` file also opens a graphical installer. Installing the app does not change your DNS: nothing happens until you click "Turn on".
 
 ## Use
 
-- **Activer** (turn on): the app first checks that Unbound answers, then switches your system over. If anything fails, it puts everything back.
-- **Revenir comme avant** (go back to how it was): restores your original settings.
-- **Mettre en pause 15 minutes** (pause for 15 minutes): useful with a company VPN. It resumes automatically.
-- **Tester** (test): a check-up in plain language, in French.
+- **Turn on**: the app first checks that Unbound answers, then switches your system over. If anything fails, it puts everything back.
+- **Go back to how it was**: restores your original settings.
+- **Pause for 15 minutes**: useful with a company VPN. It resumes automatically.
+- **Test**: a check-up in plain language.
 
 ### The icon in the desktop bar
 
 A small shield shows the state of your DNS: green (on), grey (off), blue (paused) or orange (backup DNS in use). From its menu you can turn local DNS on, pause it, go back to how it was, run the test or open the app. It starts with your session and can be turned off in the app window.
 
-- **GNOME** needs an extension provided by Debian. The app offers to add it: click **Ajouter** (add), then log out and back in.
+- **GNOME** needs an extension provided by Debian. The app offers to add it: click **Add**, then log out and back in.
 - **Other desktops**: the icon appears in your panel's notification area, wherever you have placed it. Tried on XFCE and KDE Plasma.
 
 ## Choosing between direct and encrypted
 
-| | Direct (recommended) | Chiffré (encrypted) |
+| | Direct (recommended) | Encrypted |
 |---|---|---|
 | Who answers? | The official servers for each domain | A provider you choose: FDN, Quad9 or Cloudflare |
 | Who sees all your DNS queries? | No single DNS server, but your internet provider can read them in transit | The provider you choose |
@@ -59,7 +59,7 @@ Either way, your internet provider can see which addresses you then connect to.
 
 ## If something goes wrong
 
-In a terminal:
+In a terminal (command names are in French):
 
 ```
 sudo mon-dns-local desactiver      # go back to the original DNS
@@ -71,7 +71,7 @@ To uninstall: `sudo apt purge mon-dns-local`. This also restores your original D
 
 ## For the curious
 
-- `src/moteur.py`: everything that acts on the system; `src/interface.py`: the window; `src/icone.py`: the desktop bar icon.
+- `src/moteur.py`: everything that acts on the system; `src/interface.py`: the window; `src/icone.py`: the desktop bar icon; `src/langues.py`: the translations.
 - `construire.sh`: builds the package in `dist/`.
 - `tests/`: end-to-end tests, run in containers and a virtual machine with a simulated internet. **Do not run them on your PC**: they change the network configuration.
 - Unbound settings: `/etc/unbound/unbound.conf.d/mon-dns-local.conf`.

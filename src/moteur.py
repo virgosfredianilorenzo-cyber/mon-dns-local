@@ -21,7 +21,18 @@ import sys
 import tempfile
 import time
 
-VERSION = "0.2.0"
+# Le moteur tourne en root : ne pas laisser de __pycache__ derrière lui.
+sys.dont_write_bytecode = True
+sys.path.insert(0, "/usr/lib/mon-dns-local")
+try:
+    from langues import LANGUE, tr
+except ImportError:  # copie de secours RETOUR, jouée une fois le paquet retiré
+    LANGUE = "fr"
+
+    def tr(texte):
+        return texte
+
+VERSION = "0.3.0"
 
 DOSSIER = "/var/lib/mon-dns-local"
 ETAT = f"{DOSSIER}/etat.json"
@@ -281,15 +292,15 @@ def reseau_repond(etat):
 
 def expliquer_echec(etat, reglages):
     if time.gmtime().tm_year < 2026:
-        return ("La date de l'ordinateur semble fausse, ce qui empêche de vérifier les "
+        return tr("La date de l'ordinateur semble fausse, ce qui empêche de vérifier les "
                 "signatures DNS. Corrigez la date puis réessayez.")
     if not reseau_repond(etat):
-        return ("Aucune réponse d'Internet. Vérifiez que l'ordinateur est bien connecté, "
+        return tr("Aucune réponse d'Internet. Vérifiez que l'ordinateur est bien connecté, "
                 "puis réessayez.")
     if reglages["mode"] == "direct":
-        return ("Internet fonctionne, mais ce réseau semble bloquer les requêtes DNS "
+        return tr("Internet fonctionne, mais ce réseau semble bloquer les requêtes DNS "
                 "directes (port 53). Essayez le mode chiffré.")
-    return ("Internet fonctionne, mais ce réseau semble bloquer le DNS chiffré (port 853). "
+    return tr("Internet fonctionne, mais ce réseau semble bloquer le DNS chiffré (port 853). "
             "Essayez le mode direct ou un autre fournisseur.")
 
 
@@ -448,8 +459,8 @@ def ecarter_connman():
     unite = lancer("systemctl", "show", "-p", "FragmentPath", "--value", "connman.service")
     commandes = re.findall(r"^ExecStart=(.+)$", lire(unite.stdout.strip()) or "", re.M)
     if not commandes:
-        raise Echec("ConnMan occupe la place du DNS local et n'a pas pu être réglé. "
-                    "Rien n'a été modifié.")
+        raise Echec(tr("ConnMan occupe la place du DNS local et n'a pas pu être réglé. "
+                       "Rien n'a été modifié."))
     ecrire(CONF_CONNMAN, f"{MARQUE}\n[Service]\nExecStart=\n"
            f"ExecStart={commandes[-1]} --nodnsproxy\n")
     lancer("systemctl", "daemon-reload")
@@ -479,26 +490,27 @@ def activer(reglages):
     deja = etat["phase"] == "actif"
     occupant = occupant_du_port()
     if occupant == "connmand":
-        etape("Réglage de ConnMan : la connexion peut se couper quelques secondes…")
+        etape(tr("Réglage de ConnMan : la connexion peut se couper quelques secondes…"))
         ecarter_connman()
         occupant = occupant_du_port()
     if occupant:
         rendre_connman()
-        raise Echec(f"Un autre programme (« {occupant} ») occupe déjà la place du DNS local. "
-                    "Rien n'a été modifié.")
+        raise Echec(tr("Un autre programme (« {} ») occupe déjà la place du DNS local. "
+                       "Rien n'a été modifié.").format(occupant))
 
-    etape("Préparation d'Unbound…")
+    etape(tr("Préparation d'Unbound…"))
     avant = lire(CONF_UNBOUND)
     poser_conf_unbound(texte_unbound(reglages))
     controle = lancer("unbound-checkconf")
     probleme = None
     if controle.returncode:
-        probleme = ("La configuration d'Unbound est refusée, sans doute à cause d'un réglage "
-                    "ajouté à la main dans /etc/unbound. Détail : " + controle.stderr.strip()[-300:])
+        probleme = tr("La configuration d'Unbound est refusée, sans doute à cause d'un réglage "
+                      "ajouté à la main dans /etc/unbound. Détail : {}"
+                      ).format(controle.stderr.strip()[-300:])
     elif not relancer_unbound():
-        probleme = "Unbound n'a pas démarré. Détail : journalctl -u unbound"
+        probleme = tr("Unbound n'a pas démarré. Détail : journalctl -u unbound")
     else:
-        etape("Vérification qu'il répond, avant de toucher à votre connexion…")
+        etape(tr("Vérification qu'il répond, avant de toucher à votre connexion…"))
         if not patienter(unbound_resout, 25 if os.path.exists(CONF_CONNMAN) else 20):
             probleme = expliquer_echec(etat if etat.get("sauvegarde") else
                                        {"sauvegarde": photographier()}, reglages)
@@ -506,11 +518,11 @@ def activer(reglages):
         poser_conf_unbound(avant)
         if deja or not rendre_connman():
             relancer_unbound()
-        raise Echec(probleme + (" Vos réglages précédents restent en place." if deja else
-                                " Votre connexion n'a pas été modifiée."))
+        raise Echec(probleme + " " + (tr("Vos réglages précédents restent en place.") if deja else
+                                      tr("Votre connexion n'a pas été modifiée.")))
 
     if not deja:
-        etape("Bascule du système sur votre DNS local…")
+        etape(tr("Bascule du système sur votre DNS local…"))
         # Service du paquet unbound qui détourne resolvconf : il fausserait la sauvegarde.
         if os.path.exists("/sbin/resolvconf"):
             lancer("systemctl", "disable", "--now", "unbound-resolvconf.service")
@@ -520,10 +532,10 @@ def activer(reglages):
         gardien(True)
         try:
             basculer()
-            etape("Dernier contrôle…")
+            etape(tr("Dernier contrôle…"))
             if not patienter(systeme_resout, 10):
-                raise Echec("Le système n'arrivait pas à utiliser le DNS local. "
-                            "Votre configuration d'origine a été rétablie.")
+                raise Echec(tr("Le système n'arrivait pas à utiliser le DNS local. "
+                               "Votre configuration d'origine a été rétablie."))
         except BaseException:
             debasculer(etat)
             poser_conf_unbound(avant)
@@ -536,7 +548,7 @@ def activer(reglages):
     etat.update(phase="actif", reglages=reglages, raison=None, fin_pause=None)
     ecrire_etat(etat)
     copier_retour()
-    return "Votre DNS local est actif."
+    return tr("Votre DNS local est actif.")
 
 
 def copier_retour():
@@ -549,7 +561,7 @@ def copier_retour():
 
 def desactiver():
     etat = lire_etat()
-    etape("Retour à votre configuration d'origine…")
+    etape(tr("Retour à votre configuration d'origine…"))
     gardien(False)
     debasculer(etat)
     conf = effacer(CONF_UNBOUND)
@@ -558,19 +570,19 @@ def desactiver():
     ecrire_etat({"phase": "inactif", "reglages": etat["reglages"]})
     effacer(RETOUR)
     if not patienter(systeme_resout, 8):
-        return ("Configuration d'origine rétablie, mais Internet ne répond pas pour "
-                "l'instant. Vérifiez votre connexion.")
-    return "Votre configuration d'origine est rétablie."
+        return tr("Configuration d'origine rétablie, mais Internet ne répond pas pour "
+                  "l'instant. Vérifiez votre connexion.")
+    return tr("Votre configuration d'origine est rétablie.")
 
 
 def suspendre(minutes):
     etat = lire_etat()
     if etat["phase"] not in ("actif", "secours", "pause"):
-        raise Echec("Le DNS local n'est pas actif : il n'y a rien à mettre en pause.")
+        raise Echec(tr("Le DNS local n'est pas actif : il n'y a rien à mettre en pause."))
     debasculer(etat)
     etat.update(phase="pause", fin_pause=time.time() + minutes * 60, raison=None)
     ecrire_etat(etat)
-    return f"DNS local en pause pour {minutes} minutes. Il reviendra tout seul."
+    return tr("DNS local en pause pour {} min. Il reviendra tout seul.").format(minutes)
 
 
 def reprendre(etat):
@@ -593,6 +605,8 @@ def reprendre(etat):
 
 
 def passer_en_secours(etat, raison):
+    """La raison est gardée en français : elle sera traduite à l'affichage, car le
+    gardien ne connaît pas la langue de la session."""
     debasculer(etat)
     etat.update(phase="secours", raison=raison)
     ecrire_etat(etat)
@@ -678,49 +692,50 @@ def tester():
     """Renvoie une liste de (niveau, titre, explication) ; niveau : ok, info, alerte."""
     bilan = []
     if not unbound_vivant():
-        return [("alerte", "Le DNS local ne répond pas",
-                 "Unbound est arrêté. Cliquez sur « Activer » pour le relancer.")]
-    bilan.append(("ok", "Le DNS local répond", "Unbound tourne sur cet ordinateur."))
+        return [("alerte", tr("Le DNS local ne répond pas"),
+                 tr("Unbound est arrêté. Cliquez sur « Activer » pour le relancer."))]
+    bilan.append(("ok", tr("Le DNS local répond"), tr("Unbound tourne sur cet ordinateur.")))
 
     if systeme_branche():
-        bilan.append(("ok", "Votre système l'utilise",
-                      "Vos logiciels passent par votre DNS local."))
+        bilan.append(("ok", tr("Votre système l'utilise"),
+                      tr("Vos logiciels passent par votre DNS local.")))
     else:
-        bilan.append(("info", "Votre système ne l'utilise pas",
-                      "Vos logiciels passent encore par le DNS de votre réseau."))
+        bilan.append(("info", tr("Votre système ne l'utilise pas"),
+                      tr("Vos logiciels passent encore par le DNS de votre réseau.")))
 
     if unbound_sort():
-        bilan.append(("ok", "Il trouve les sites", "Votre DNS local joint bien Internet."))
+        bilan.append(("ok", tr("Il trouve les sites"), tr("Votre DNS local joint bien Internet.")))
     else:
-        bilan.append(("alerte", "Il ne trouve pas les sites",
-                      "Internet est coupé, ou ce réseau bloque ou détourne votre DNS local."))
+        bilan.append(("alerte", tr("Il ne trouve pas les sites"),
+                      tr("Internet est coupé, ou ce réseau bloque ou détourne votre DNS local.")))
         return bilan
 
     # Un nom inexistant tiré au hasard n'est jamais en mémoire.
     nom = f"{nom_au_hasard()}.wikipedia.org"
     neuf, connu = interroger("127.0.0.1", nom, 5), interroger("127.0.0.1", nom, 5)
     if neuf and connu:
-        rapide = f"{connu['ms']:.1f}".replace(".", ",")
-        bilan.append(("info", "Vitesse", f"Nom jamais demandé : {neuf['ms']:.0f} ms. "
-                      f"Même nom, déjà en mémoire : {rapide} ms."))
+        rapide = f"{connu['ms']:.1f}".replace(".", "." if LANGUE == "en" else ",")
+        bilan.append(("info", tr("Vitesse"), tr(
+            "Nom jamais demandé : {} ms. Même nom, déjà en mémoire : {} ms."
+        ).format(round(neuf["ms"]), rapide)))
 
     # Domaine de test dont la signature est volontairement fausse.
     faux, brut = (interroger("127.0.0.1", "dnssec-failed.org", 6, sans_controle=c)
                   for c in (False, True))
     if faux and faux["code"] == 2 and trouve(brut):
-        bilan.append(("ok", "Les réponses falsifiées sont rejetées",
-                      "Un domaine à la signature volontairement fausse a bien été refusé (DNSSEC)."))
+        bilan.append(("ok", tr("Les réponses falsifiées sont rejetées"),
+                      tr("Un domaine à la signature volontairement fausse a bien été refusé (DNSSEC).")))
     elif trouve(faux):
-        bilan.append(("alerte", "Les signatures ne sont pas vérifiées",
-                      "Un domaine à la signature fausse a été accepté (DNSSEC inactif)."))
+        bilan.append(("alerte", tr("Les signatures ne sont pas vérifiées"),
+                      tr("Un domaine à la signature fausse a été accepté (DNSSEC inactif).")))
     else:
-        bilan.append(("info", "Signatures : test impossible",
-                      "Le domaine de test (DNSSEC) n'a pas répondu. Réessayez plus tard."))
+        bilan.append(("info", tr("Signatures : test impossible"),
+                      tr("Le domaine de test (DNSSEC) n'a pas répondu. Réessayez plus tard.")))
 
     if firefox_contourne():
-        bilan.append(("alerte", "Firefox utilise un autre DNS",
-                      "Dans Firefox : Paramètres, Vie privée et sécurité, « DNS via HTTPS », "
-                      "choisissez « Désactivé »."))
+        bilan.append(("alerte", tr("Firefox utilise un autre DNS"),
+                      tr("Dans Firefox : Paramètres, Vie privée et sécurité, « DNS via HTTPS », "
+                      "choisissez « Désactivé ».")))
     return bilan
 
 
@@ -728,36 +743,36 @@ def tester():
 
 def installer_extension():
     """GNOME n'affiche pas les icônes de barre sans cette extension, fournie par Debian."""
-    etape("Installation de l'extension GNOME…")
+    etape(tr("Installation de l'extension GNOME…"))
     commande = ["apt-get", "install", "-y", "--no-install-recommends",
                 "gnome-shell-extension-appindicator"]
     if lancer(*commande, delai=300).returncode:
         lancer("apt-get", "update", delai=300)
         r = lancer(*commande, delai=300)
         if r.returncode:
-            raise Echec("L'extension n'a pas pu être installée. Vérifiez votre connexion, et "
-                        "qu'aucune autre installation n'est en cours. Détail : "
-                        + r.stderr.strip()[-200:])
-    return "Extension installée."
+            raise Echec(tr("L'extension n'a pas pu être installée. Vérifiez votre connexion, et "
+                           "qu'aucune autre installation n'est en cours. Détail : {}"
+                           ).format(r.stderr.strip()[-200:]))
+    return tr("Extension installée.")
 
 
 def main():
     global EN_JSON
-    p = argparse.ArgumentParser(prog="mon-dns-local", description="Votre propre résolveur DNS.")
+    p = argparse.ArgumentParser(prog="mon-dns-local", description=tr("Votre propre résolveur DNS."))
     p.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--version", action="version", version=VERSION)
     sp = p.add_subparsers(dest="action", required=True)
-    a = sp.add_parser("activer", help="activer le DNS local, ou changer ses réglages")
+    a = sp.add_parser("activer", help=tr("activer le DNS local, ou changer ses réglages"))
     a.add_argument("--mode", choices=["direct", "chiffre"])
     a.add_argument("--fournisseur", choices=list(FOURNISSEURS))
     a.add_argument("--secours", choices=["oui", "non"])
-    sp.add_parser("desactiver", help="revenir au DNS d'origine")
-    s = sp.add_parser("pause", help="rendre la main au réseau quelques minutes")
+    sp.add_parser("desactiver", help=tr("revenir au DNS d'origine"))
+    s = sp.add_parser("pause", help=tr("rendre la main au réseau quelques minutes"))
     s.add_argument("--minutes", type=int, choices=range(1, 241), default=15, metavar="1-240")
-    sp.add_parser("reprendre", help="mettre fin à la pause")
-    sp.add_parser("tester", help="diagnostic en langage simple")
-    sp.add_parser("etat", help="état actuel")
-    sp.add_parser("installer-extension", help="GNOME : permettre l'icône dans la barre")
+    sp.add_parser("reprendre", help=tr("mettre fin à la pause"))
+    sp.add_parser("tester", help=tr("diagnostic en langage simple"))
+    sp.add_parser("etat", help=tr("état actuel"))
+    sp.add_parser("installer-extension", help=tr("GNOME : permettre l'icône dans la barre"))
     sp.add_parser("garder", help=argparse.SUPPRESS)
     args = p.parse_args()
     EN_JSON = args.json
@@ -768,10 +783,10 @@ def main():
     if args.action == "tester":
         bilan = tester()
         for niveau, titre, texte in bilan:
-            print(f"{ {'ok': '✔', 'info': 'ℹ', 'alerte': '✘'}[niveau]} {titre} : {texte}")
+            print(f"{ {'ok': '✔', 'info': 'ℹ', 'alerte': '✘'}[niveau]} {titre}{tr(' : ')}{texte}")
         return int(any(n == "alerte" for n, _, _ in bilan))
     if os.geteuid() != 0:
-        print("Cette action demande les droits d'administration : relancez avec sudo.",
+        print(tr("Cette action demande les droits d'administration : relancez avec sudo."),
               file=sys.stderr)
         return 1
 
@@ -801,16 +816,16 @@ def main():
             else:
                 etat = lire_etat()
                 if etat["phase"] not in ("pause", "secours"):
-                    raise Echec("Le DNS local n'est pas en pause.")
+                    raise Echec(tr("Le DNS local n'est pas en pause."))
                 if not reprendre(etat):
-                    raise Echec("Ce réseau ne laisse pas encore passer le DNS local. "
-                                "Nouvel essai automatique dans une minute.")
-                message = "Votre DNS local est de nouveau actif."
+                    raise Echec(tr("Ce réseau ne laisse pas encore passer le DNS local. "
+                                   "Nouvel essai automatique dans une minute."))
+                message = tr("Votre DNS local est de nouveau actif.")
         except Echec as e:
             dire("fin", str(e), ok=False)
             return 1
         except Exception as e:  # imprévu : message lisible, détail pour le support
-            dire("fin", f"Erreur inattendue : {e}", ok=False)
+            dire("fin", tr("Erreur inattendue : {}").format(e), ok=False)
             return 2
     dire("fin", message, ok=True)
     return 0

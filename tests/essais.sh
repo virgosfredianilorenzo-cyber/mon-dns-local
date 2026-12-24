@@ -1,5 +1,6 @@
 #!/bin/bash
 # Essais de bout en bout, dans le PC du labo. $1 : simple | nm | resolved ; $2 : préfixe réseau.
+export LC_MESSAGES=fr_FR.UTF-8
 MODE=$1; P=$2; RACINE=$P.53; BOX=$P.54; M=/usr/lib/mon-dns-local/moteur.py; KO=0
 ok() { if eval "$2" >/tmp/sortie 2>&1; then echo "  ok   $1"; else echo "  ÉCHEC $1"; sed 's/^/       /' /tmp/sortie | tail -8; KO=1; fi; }
 phase() { python3 -c "import json;print(json.load(open('/var/lib/mon-dns-local/etat.json'))['phase'])" 2>/dev/null; }

@@ -1,9 +1,13 @@
 [Desktop Entry]
 Type=Application
 Name=Mon DNS local
-Comment=Utiliser votre propre résolveur DNS
+Comment=Use your own DNS resolver
+Comment[fr]=Utiliser votre propre résolveur DNS
+Comment[es]=Usar su propio resolutor DNS
 Exec=mon-dns-local
 Icon=mon-dns-local
 Categories=Settings;Network;
-Keywords=DNS;Unbound;vie privée;résolveur;
+Keywords=DNS;Unbound;privacy;resolver;
+Keywords[fr]=DNS;Unbound;vie privée;résolveur;
+Keywords[es]=DNS;Unbound;privacidad;resolutor;
 StartupNotify=true

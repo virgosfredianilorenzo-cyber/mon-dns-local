@@ -1,7 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Icône Mon DNS local
-Comment=État et actions de votre DNS local dans la barre
+Name=Mon DNS local icon
+Name[fr]=Icône Mon DNS local
+Name[es]=Icono de Mon DNS local
+Comment=State of your local DNS and usual actions, in the bar
+Comment[fr]=État et actions de votre DNS local dans la barre
+Comment[es]=Estado y acciones de su DNS local en la barra
 Exec=/usr/lib/mon-dns-local/icone.py
 Icon=mon-dns-local
 NoDisplay=true

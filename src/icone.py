@@ -18,10 +18,11 @@ from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/mon-dns-local")
 import moteur  # noqa: E402
+from langues import tr  # noqa: E402
 
 MOTEUR = "/usr/lib/mon-dns-local/moteur.py"
 FENETRE = "/usr/lib/mon-dns-local/interface.py"
-# phase : (icône, état affiché, actions du menu)
+# phase : (icône, état affiché, actions du menu), traduits à l'affichage
 PHASES = {
     "inactif": ("mon-dns-local-inactif", "DNS local inactif", [("Activer", ["activer"])]),
     "actif": ("mon-dns-local-actif", "DNS local actif",
@@ -63,13 +64,16 @@ class Icone(Gio.Application):
         if phase != self.phase:
             ancienne, self.phase = self.phase, phase
             icone, titre, _ = PHASES[phase]
+            titre = tr(titre)
             self.indic.set_icon_full(icone, titre)
             self.construire_menu()
             if phase == "secours":
-                self.notifier(titre, "Ce réseau empêche votre DNS local de fonctionner. Le DNS du "
-                              "réseau prend le relais, puis le vôtre reviendra tout seul.")
+                self.notifier(titre, tr(
+                    "Ce réseau empêche votre DNS local de fonctionner. Le DNS du réseau prend le "
+                    "relais, puis le vôtre reviendra tout seul."))
             elif ancienne == "secours" and phase == "actif":
-                self.notifier("DNS local de nouveau actif", "Le DNS de secours n'est plus utilisé.")
+                self.notifier(tr("DNS local de nouveau actif"),
+                              tr("Le DNS de secours n'est plus utilisé."))
         return True
 
     def construire_menu(self):
@@ -82,13 +86,13 @@ class Icone(Gio.Application):
                 ligne.connect("activate", lambda *_: action())
             menu.append(ligne)
 
-        ajouter("Opération en cours…" if self.occupe else titre)
+        ajouter(tr("Opération en cours…") if self.occupe else tr(titre))
         menu.append(Gtk.SeparatorMenuItem())
         for texte, args in actions:
-            ajouter(texte, None if self.occupe else lambda a=args: self.lancer(a))
+            ajouter(tr(texte), None if self.occupe else lambda a=args: self.lancer(a))
         menu.append(Gtk.SeparatorMenuItem())
-        ajouter("Tester…", lambda: self.ouvrir("--tester"))
-        ajouter("Ouvrir Mon DNS local", self.ouvrir)
+        ajouter(tr("Tester…"), lambda: self.ouvrir("--tester"))
+        ajouter(tr("Ouvrir Mon DNS local"), self.ouvrir)
         menu.show_all()
         self.indic.set_menu(menu)
 
@@ -116,10 +120,10 @@ class Icone(Gio.Application):
         self.rafraichir()
         self.construire_menu()
         if fin:
-            self.notifier("Mon DNS local" if fin["ok"] else "Ça n'a pas marché", fin["texte"])
+            self.notifier("Mon DNS local" if fin["ok"] else tr("Ça n'a pas marché"), fin["texte"])
         elif code != 126:  # 126 : mot de passe annulé
-            self.notifier("Autorisation impossible",
-                          "Le système n'a pas pu demander votre mot de passe.")
+            self.notifier(tr("Autorisation impossible"),
+                          tr("Le système n'a pas pu demander votre mot de passe."))
 
     def notifier(self, titre, texte):
         def fini(bus, resultat):

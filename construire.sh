@@ -9,6 +9,7 @@ chmod 755 "$r"
 install -Dm755 src/mon-dns-local "$r/usr/bin/mon-dns-local"
 install -Dm755 src/moteur.py "$r/usr/lib/mon-dns-local/moteur.py"
 install -Dm755 src/interface.py "$r/usr/lib/mon-dns-local/interface.py"
+install -Dm644 src/langues.py "$r/usr/lib/mon-dns-local/langues.py"
 for u in service timer path; do
     install -Dm644 "data/mon-dns-local-gardien.$u" "$r/usr/lib/systemd/system/mon-dns-local-gardien.$u"
 done
@@ -19,7 +20,9 @@ install -Dm755 src/icone.py "$r/usr/lib/mon-dns-local/icone.py"
 install -Dm644 data/mon-dns-local-icone.desktop "$r/etc/xdg/autostart/mon-dns-local-icone.desktop"
 mkdir -p "$r/usr/share/icons/hicolor/scalable/apps"
 install -m644 data/mon-dns-local*.svg "$r/usr/share/icons/hicolor/scalable/apps/"
-install -Dm644 README.md "$r/usr/share/doc/mon-dns-local/README.md"
+for f in README.md README.es.md README.en.md; do
+    install -Dm644 "$f" "$r/usr/share/doc/mon-dns-local/$f"
+done
 install -Dm644 LICENSE "$r/usr/share/doc/mon-dns-local/copyright"
 mkdir "$r/DEBIAN"
 sed "s/@VERSION@/$version/" debian/control > "$r/DEBIAN/control"

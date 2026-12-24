@@ -15,6 +15,7 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/mon-dns-local")
 import moteur  # noqa: E402
+from langues import tr  # noqa: E402
 
 MOTEUR = "/usr/lib/mon-dns-local/moteur.py"
 ICONE = "/usr/lib/mon-dns-local/icone.py"
@@ -36,7 +37,7 @@ class Fenetre(Adw.ApplicationWindow):
         self.bulles = Adw.ToastOverlay()
         boite = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         barre = Adw.HeaderBar()
-        aide = Gtk.Button(icon_name="help-about-symbolic", tooltip_text="Ce qu'il faut savoir")
+        aide = Gtk.Button(icon_name="help-about-symbolic", tooltip_text=tr("Ce qu'il faut savoir"))
         aide.connect("clicked", self.montrer_aide)
         barre.pack_end(aide)
         boite.append(barre)
@@ -57,8 +58,8 @@ class Fenetre(Adw.ApplicationWindow):
         if self.icone_barre.get_active():
             self.demarrer_icone()
         if self.ligne_gnome.get_visible():
-            bulle = Adw.Toast(title="Avoir l'icône en haut à droite ?", button_label="Ajouter",
-                              timeout=0)
+            bulle = Adw.Toast(title=tr("Avoir l'icône en haut à droite ?"),
+                              button_label=tr("Ajouter"), timeout=0)
             bulle.connect("button-clicked", lambda *_: self.lancer("installer-extension"))
             self.bulles.add_toast(bulle)
 
@@ -75,8 +76,9 @@ class Fenetre(Adw.ApplicationWindow):
         self.principal = Gtk.Button(halign=Gtk.Align.CENTER)
         self.principal.add_css_class("pill")
         self.principal.connect("clicked", self.clic_principal)
-        self.pause = Gtk.Button(label="Mettre en pause 15 minutes", halign=Gtk.Align.CENTER,
-                                tooltip_text="Utile pour un VPN d'entreprise ou un Wi-Fi public")
+        self.pause = Gtk.Button(
+            label=tr("Mettre en pause 15 minutes"), halign=Gtk.Align.CENTER,
+            tooltip_text=tr("Utile pour un VPN d'entreprise ou un Wi-Fi public"))
         self.pause.add_css_class("flat")
         self.pause.connect("clicked", self.clic_pause)
         for w in (self.icone, self.titre, self.texte, self.attente, self.principal, self.pause):
@@ -92,37 +94,37 @@ class Fenetre(Adw.ApplicationWindow):
         return ligne, radio
 
     def creer_choix(self):
-        g = Adw.PreferencesGroup(title="Comment chercher les adresses des sites")
+        g = Adw.PreferencesGroup(title=tr("Comment chercher les adresses des sites"))
         ligne, self.radio_direct = self.ligne_radio(
-            "Direct (conseillé)",
-            "Votre PC interroge lui-même les serveurs d'Internet. Aucune entreprise ne "
-            "centralise la liste des sites demandés, mais votre opérateur peut lire ces "
-            "requêtes au passage.")
+            tr("Direct (conseillé)"),
+            tr("Votre PC interroge lui-même les serveurs d'Internet. Aucune entreprise ne "
+               "centralise la liste des sites demandés, mais votre opérateur peut lire ces "
+               "requêtes au passage."))
         g.add(ligne)
         ligne, self.radio_chiffre = self.ligne_radio(
-            "Chiffré",
-            "Votre opérateur ne peut plus lire vos requêtes DNS, mais le fournisseur "
-            "choisi ci-dessous les voit toutes.", self.radio_direct)
+            tr("Chiffré"),
+            tr("Votre opérateur ne peut plus lire vos requêtes DNS, mais le fournisseur "
+               "choisi ci-dessous les voit toutes."), self.radio_direct)
         g.add(ligne)
         self.cles = list(moteur.FOURNISSEURS)
         self.fournisseur = Adw.ComboRow(
-            title="Fournisseur du mode chiffré", subtitle_lines=2,
+            title=tr("Fournisseur du mode chiffré"), subtitle_lines=2,
             model=Gtk.StringList.new([moteur.FOURNISSEURS[c]["nom"] for c in self.cles]))
         self.fournisseur.connect("notify::selected", self.reglage_touche)
         g.add(self.fournisseur)
         return g
 
     def creer_options(self):
-        g = Adw.PreferencesGroup(title="Sécurité de la connexion")
+        g = Adw.PreferencesGroup(title=tr("Sécurité de la connexion"))
         self.secours = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.secours.connect("notify::active", self.reglage_touche)
         ligne = Adw.ActionRow(
-            title="Ne jamais rester sans Internet", activatable_widget=self.secours,
-            subtitle="Si un réseau bloque votre DNS local (Wi-Fi d'hôtel…), utiliser le DNS "
-                     "de ce réseau en attendant, puis revenir automatiquement.")
+            title=tr("Ne jamais rester sans Internet"), activatable_widget=self.secours,
+            subtitle=tr("Si un réseau bloque votre DNS local (Wi-Fi d'hôtel…), utiliser le DNS "
+                        "de ce réseau en attendant, puis revenir automatiquement."))
         ligne.add_suffix(self.secours)
         g.add(ligne)
-        self.appliquer = Gtk.Button(label="Appliquer les changements", halign=Gtk.Align.CENTER,
+        self.appliquer = Gtk.Button(label=tr("Appliquer les changements"), halign=Gtk.Align.CENTER,
                                     margin_top=12, visible=False)
         self.appliquer.add_css_class("suggested-action")
         self.appliquer.add_css_class("pill")
@@ -131,19 +133,19 @@ class Fenetre(Adw.ApplicationWindow):
         return g
 
     def creer_icone(self):
-        g = Adw.PreferencesGroup(title="Icône dans la barre du bureau")
+        g = Adw.PreferencesGroup(title=tr("Icône dans la barre du bureau"))
         self.icone_barre = Gtk.Switch(valign=Gtk.Align.CENTER,
                                       active=not os.path.exists(SANS_ICONE))
         self.icone_barre.connect("notify::active", self.icone_touchee)
         ligne = Adw.ActionRow(
-            title="Afficher l'icône", activatable_widget=self.icone_barre,
-            subtitle="L'état de votre DNS et les actions courantes, toujours à portée de clic.")
+            title=tr("Afficher l'icône"), activatable_widget=self.icone_barre,
+            subtitle=tr("L'état de votre DNS et les actions courantes, toujours à portée de clic."))
         ligne.add_suffix(self.icone_barre)
         g.add(ligne)
         self.ligne_gnome = Adw.ActionRow(
-            title="GNOME a besoin d'une extension", visible=False,
-            subtitle="Sans elle, GNOME n'affiche pas ce type d'icône. Elle vient de Debian.")
-        self.ajouter = Gtk.Button(label="Ajouter", valign=Gtk.Align.CENTER)
+            title=tr("GNOME a besoin d'une extension"), visible=False,
+            subtitle=tr("Sans elle, GNOME n'affiche pas ce type d'icône. Elle vient de Debian."))
+        self.ajouter = Gtk.Button(label=tr("Ajouter"), valign=Gtk.Align.CENTER)
         self.ajouter.connect("clicked", lambda *_: self.lancer("installer-extension"))
         self.ligne_gnome.add_suffix(self.ajouter)
         g.add(self.ligne_gnome)
@@ -195,9 +197,9 @@ class Fenetre(Adw.ApplicationWindow):
 
     def creer_test(self):
         self.groupe_test = Adw.PreferencesGroup(
-            title="Vérifier que tout va bien",
-            description="Quelques contrôles, expliqués simplement.")
-        self.bouton_test = Gtk.Button(label="Tester", valign=Gtk.Align.CENTER)
+            title=tr("Vérifier que tout va bien"),
+            description=tr("Quelques contrôles, expliqués simplement."))
+        self.bouton_test = Gtk.Button(label=tr("Tester"), valign=Gtk.Align.CENTER)
         self.bouton_test.connect("clicked", self.clic_test)
         self.groupe_test.set_header_suffix(self.bouton_test)
         return self.groupe_test
@@ -224,21 +226,22 @@ class Fenetre(Adw.ApplicationWindow):
         etat = moteur.lire_etat()
         phase = etat["phase"]
         icone, style, titre, texte, bouton = {
-            "actif": ("security-high-symbolic", "success", "Votre DNS local est actif",
-                      "Ce PC cherche lui-même les adresses des sites et les garde en mémoire."
+            "actif": ("security-high-symbolic", "success", tr("Votre DNS local est actif"),
+                      tr("Ce PC cherche lui-même les adresses des sites et les garde en mémoire.")
                       if etat["reglages"]["mode"] == "direct" else
-                      "Ce PC garde les adresses en mémoire et demande les autres, en chiffré, à "
-                      + moteur.FOURNISSEURS[etat["reglages"]["fournisseur"]]["nom"] + ".",
-                      "Revenir comme avant"),
-            "pause": ("media-playback-pause-symbolic", "warning", "En pause",
-                      "Le DNS du réseau est utilisé. Reprise automatique "
-                      + self.dans(etat.get("fin_pause")) + ".", "Reprendre maintenant"),
-            "secours": ("dialog-warning-symbolic", "warning", "DNS de secours utilisé",
-                        (etat.get("raison") or "") + " Le DNS du réseau prend le relais. Un "
-                        "nouvel essai a lieu chaque minute.", "Réessayer maintenant"),
-        }.get(phase, ("network-server-symbolic", "dim-label", "Votre DNS local est inactif",
-                      "Vos sites sont cherchés par le DNS de votre réseau, en général celui de "
-                      "votre opérateur.", "Activer"))
+                      tr("Ce PC garde les adresses en mémoire et demande les autres, en chiffré, "
+                         "à {}.").format(
+                          moteur.FOURNISSEURS[etat["reglages"]["fournisseur"]]["nom"]),
+                      tr("Revenir comme avant")),
+            "pause": ("media-playback-pause-symbolic", "warning", tr("En pause"),
+                      self.reprise(etat.get("fin_pause")), tr("Reprendre maintenant")),
+            "secours": ("dialog-warning-symbolic", "warning", tr("DNS de secours utilisé"),
+                        tr(etat.get("raison") or "") + " " + tr(
+                            "Le DNS du réseau prend le relais. Un nouvel essai a lieu chaque "
+                            "minute."), tr("Réessayer maintenant")),
+        }.get(phase, ("network-server-symbolic", "dim-label", tr("Votre DNS local est inactif"),
+                      tr("Vos sites sont cherchés par le DNS de votre réseau, en général celui de "
+                         "votre opérateur."), tr("Activer")))
         self.icone.set_from_icon_name(icone)
         for s in ("success", "warning", "dim-label"):
             self.icone.remove_css_class(s)
@@ -249,19 +252,22 @@ class Fenetre(Adw.ApplicationWindow):
         (self.principal.remove_css_class if phase == "actif"
          else self.principal.add_css_class)("suggested-action")
         self.pause.set_visible(phase != "inactif")
-        self.pause.set_label("Mettre en pause 15 minutes" if phase == "actif"
-                             else "Revenir comme avant")
+        self.pause.set_label(tr("Mettre en pause 15 minutes") if phase == "actif"
+                             else tr("Revenir comme avant"))
         self.fournisseur.set_subtitle(
-            moteur.FOURNISSEURS[self.reglages_affiches()["fournisseur"]]["detail"])
+            tr(moteur.FOURNISSEURS[self.reglages_affiches()["fournisseur"]]["detail"]))
         self.fournisseur.set_sensitive(self.radio_chiffre.get_active())
         self.appliquer.set_visible(phase == "actif"
                                    and self.reglages_affiches() != etat["reglages"])
         return True
 
     @staticmethod
-    def dans(fin):
+    def reprise(fin):
         minutes = round(((fin or 0) - time.time()) / 60)
-        return f"dans {minutes} min" if minutes > 1 else "dans un instant"
+        if minutes > 1:
+            return tr("Le DNS du réseau est utilisé. Reprise automatique dans {} min."
+                      ).format(minutes)
+        return tr("Le DNS du réseau est utilisé. Reprise automatique dans un instant.")
 
     # --- Actions ---
 
@@ -290,7 +296,7 @@ class Fenetre(Adw.ApplicationWindow):
 
     def lancer(self, *args):
         self.occuper(True)
-        self.texte.set_label("Entrez votre mot de passe si le système le demande…")
+        self.texte.set_label(tr("Entrez votre mot de passe si le système le demande…"))
         threading.Thread(target=self.executer, args=(args,), daemon=True).start()
 
     def executer(self, args):
@@ -318,23 +324,24 @@ class Fenetre(Adw.ApplicationWindow):
         self.rafraichir()
         if fin and fin["ok"] and args[0] == "installer-extension":
             self.activer_extension()
-            self.message("Encore une étape", "L'extension est installée. Fermez votre session "
-                         "puis rouvrez-la : l'icône apparaîtra en haut à droite.")
+            self.message(tr("Encore une étape"), tr(
+                "L'extension est installée. Fermez votre session puis rouvrez-la : l'icône "
+                "apparaîtra en haut à droite."))
         elif fin and fin["ok"]:
             self.bulles.add_toast(Adw.Toast(title=fin["texte"]))
         elif fin:
-            self.message("Ça n'a pas marché", fin["texte"])
+            self.message(tr("Ça n'a pas marché"), fin["texte"])
         elif code == 126:
-            self.bulles.add_toast(Adw.Toast(title="Annulé : rien n'a été modifié."))
+            self.bulles.add_toast(Adw.Toast(title=tr("Annulé : rien n'a été modifié.")))
         else:
-            self.message("Autorisation impossible",
-                         "Le système n'a pas pu demander votre mot de passe, ou votre compte n'est "
-                         "pas administrateur. Vous pouvez essayer dans un terminal : "
-                         "sudo mon-dns-local activer")
+            self.message(tr("Autorisation impossible"), tr(
+                "Le système n'a pas pu demander votre mot de passe, ou votre compte n'est "
+                "pas administrateur. Vous pouvez essayer dans un terminal : "
+                "sudo mon-dns-local activer"))
 
     def clic_test(self, *_):
         self.occuper(True)
-        self.bouton_test.set_label("Test en cours…")
+        self.bouton_test.set_label(tr("Test en cours…"))
         threading.Thread(target=lambda: GLib.idle_add(self.montrer_test, moteur.tester()),
                          daemon=True).start()
 
@@ -349,7 +356,7 @@ class Fenetre(Adw.ApplicationWindow):
             ligne.add_prefix(image)
             self.groupe_test.add(ligne)
             self.lignes_test.append(ligne)
-        self.bouton_test.set_label("Tester")
+        self.bouton_test.set_label(tr("Tester"))
         self.occuper(False)
         self.rafraichir()
         # Fait défiler jusqu'aux résultats, une fois les lignes placées à l'écran.
@@ -357,11 +364,11 @@ class Fenetre(Adw.ApplicationWindow):
 
     def message(self, titre, texte):
         d = Adw.MessageDialog(transient_for=self, heading=titre, body=texte)
-        d.add_response("ok", "Compris")
+        d.add_response("ok", tr("Compris"))
         d.present()
 
     def montrer_aide(self, *_):
-        self.message("Ce qu'il faut savoir", (
+        self.message(tr("Ce qu'il faut savoir"), tr(
             "Un DNS traduit le nom d'un site en adresse. Avec cette application, votre PC s'en "
             "charge lui-même.\n\n"
             "• Le premier accès à un site peut être un peu plus lent, les suivants sont "
@@ -372,7 +379,7 @@ class Fenetre(Adw.ApplicationWindow):
             "utilisez la pause.\n"
             "• Les adresses comme « livebox.home » peuvent ne plus fonctionner : tapez plutôt "
             "l'adresse chiffrée de votre box, souvent 192.168.1.1.\n\n"
-            f"Version {moteur.VERSION}"))
+            "Version {}").format(moteur.VERSION))
 
 
 class Appli(Adw.Application):

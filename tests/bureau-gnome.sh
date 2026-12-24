@@ -1,6 +1,6 @@
 #!/bin/bash
 # Icône dans GNOME Shell sans écran. $1 = sans | avec (l'extension). Captures dans /srv.
-export LANG=C.UTF-8 XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1
+export LANG=C.UTF-8 LC_MESSAGES=${LC_MESSAGES:-fr_FR.UTF-8} XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1
 export XDG_RUNTIME_DIR=/tmp/xdg-$1 HOME=/root; mkdir -pm700 $XDG_RUNTIME_DIR /root/.config
 photo() { python3 -W ignore - /srv/gnome-$1.png <<'P'
 import sys
