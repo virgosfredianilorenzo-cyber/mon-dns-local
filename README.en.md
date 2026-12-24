@@ -78,7 +78,7 @@ To uninstall: `sudo apt purge mon-dns-local`. This also restores your original D
 
 ## Android version
 
-A version for phones and tablets (Android 8 or later) is in the [`android`](android/README.en.md) folder, with its [APK to download](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/android/dist/mon-dns-local-android_0.1.0.apk) and an installation guide.
+A version for phones and tablets (Android 8 or later) is in the [`android`](android/README.en.md) folder, with its [APK to download](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/android/dist/mon-dns-local-android_0.2.0.apk) and an installation guide.
 
 ## Licence
 

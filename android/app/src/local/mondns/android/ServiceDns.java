@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.content.res.Configuration;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -63,7 +64,7 @@ public final class ServiceDns extends VpnService {
 
     // --- État lu par l'écran et la tuile (même processus) ---
     static volatile Phase phase = Phase.INACTIF;
-    static volatile String detail = "";
+    static volatile int detail;  // identifiant du texte, 0 si aucun
     /** Dernier échec à montrer une fois à l'écran. */
     static volatile String echec;
     static volatile long finPause;
@@ -96,13 +97,7 @@ public final class ServiceDns extends VpnService {
     @Override
     public void onCreate() {
         super.onCreate();
-        NotificationManager n = getSystemService(NotificationManager.class);
-        NotificationChannel etat = new NotificationChannel(CANAL_ETAT, "État du DNS local",
-                NotificationManager.IMPORTANCE_LOW);
-        etat.setShowBadge(false);
-        n.createNotificationChannel(etat);
-        n.createNotificationChannel(new NotificationChannel(CANAL_ALERTE, "Problèmes à régler",
-                NotificationManager.IMPORTANCE_DEFAULT));
+        creerCanaux();
         fil = new HandlerThread("mon-dns-local");
         fil.start();
         travail = new Handler(fil.getLooper());
@@ -113,12 +108,30 @@ public final class ServiceDns extends VpnService {
         reseaux.registerDefaultNetworkCallback(suiviReseau, travail);
     }
 
+    private void creerCanaux() {
+        NotificationManager n = getSystemService(NotificationManager.class);
+        NotificationChannel etat = new NotificationChannel(CANAL_ETAT, getString(R.string.canal_etat),
+                NotificationManager.IMPORTANCE_LOW);
+        etat.setShowBadge(false);
+        n.createNotificationChannel(etat);
+        n.createNotificationChannel(new NotificationChannel(CANAL_ALERTE, getString(R.string.canal_alerte),
+                NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        // La langue a pu changer : on réécrit la notification et le nom de ses réglages.
+        creerCanaux();
+        if (phase != Phase.INACTIF) getSystemService(NotificationManager.class).notify(1, notification());
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
         if (!passerAuPremierPlan()) {
             Reglages.voulu(this, false);
-            alerter("Android n'a pas laissé démarrer le DNS local. Ouvrez l'appli et touchez « Activer ».");
+            alerter(R.string.alerte_demarrage);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -143,8 +156,7 @@ public final class ServiceDns extends VpnService {
     public void onRevoke() {
         // Un autre VPN a été lancé, ou l'autorisation a été retirée.
         Reglages.voulu(this, false);
-        alerter("Un autre VPN a pris la place, ou l'autorisation a été retirée : le DNS local "
-                + "est arrêté. Rouvrez l'appli pour le réactiver.");
+        alerter(R.string.alerte_autre_vpn);
         travail.post(this::toutArreter);
     }
 
@@ -170,7 +182,7 @@ public final class ServiceDns extends VpnService {
         moteur = null;
         if (m != null) m.arreter();
         enCours = null;
-        publier(Phase.INACTIF, "");
+        publier(Phase.INACTIF, 0);
     }
 
     // --- Activer, suspendre, reprendre ------------------------------------------
@@ -187,17 +199,17 @@ public final class ServiceDns extends VpnService {
         echec = null;
         getSystemService(NotificationManager.class).cancel(2);
         Phase avant = phase;
-        String detailAvant = detail;
-        publier(Phase.DEMARRAGE, "Préparation d'Unbound…");
+        int detailAvant = detail;
+        publier(Phase.DEMARRAGE, R.string.etape_preparation);
         Moteur neuf;
         try {
             neuf = creerMoteur(r);
         } catch (IOException e) {
             Log.w(JOURNAL, "démarrage impossible", e);
-            echouer("Le moteur DNS (Unbound) n'a pas démarré sur cet appareil.", deja, avant, detailAvant);
+            echouer(R.string.echec_moteur, deja, avant, detailAvant);
             return;
         }
-        publier(Phase.DEMARRAGE, "Vérification qu'il répond, avant de toucher à votre connexion…");
+        publier(Phase.DEMARRAGE, R.string.etape_verification);
         boolean bon = neuf.resout();
         if (!bon && aLaMain) {
             neuf.arreter();
@@ -210,7 +222,7 @@ public final class ServiceDns extends VpnService {
         if (ancien != null) ancien.arreter();
         if (tunnel == null && !ouvrirTunnel()) {
             Reglages.voulu(this, false);
-            alerter("Android a retiré l'autorisation. Ouvrez l'appli et touchez « Activer ».");
+            alerter(R.string.alerte_autorisation);
             toutArreter();
             return;
         }
@@ -231,37 +243,33 @@ public final class ServiceDns extends VpnService {
                 moteur = creerMoteur(enCours);
                 if (phase != Phase.PAUSE) controler();
             } catch (IOException e) {
-                if (tunnel != null) passerEnSecours("Le moteur DNS ne démarre plus.");
+                if (tunnel != null) passerEnSecours(R.string.raison_moteur);
             }
         }));
     }
 
-    private void echouer(String message, boolean deja, Phase avant, String detailAvant) {
-        echec = message + (deja ? " Vos réglages précédents restent en place."
-                : " Votre connexion n'a pas été modifiée.");
+    private void echouer(int message, boolean deja, Phase avant, int detailAvant) {
+        echec = getString(deja ? R.string.echec_reglages_gardes : R.string.echec_rien_modifie, getString(message));
         if (deja) {
             if (enCours != null) enCours.ecrire(this);
             publier(avant, detailAvant);
         } else {
             Reglages.voulu(this, false);
-            alerter(echec);
+            alerter(message);
             toutArreter();
         }
     }
 
-    private String expliquer(Reglages r) {
+    private int expliquer(Reglages r) {
         if (System.currentTimeMillis() < 1_767_225_600_000L) {  // 1er janvier 2026
-            return "La date de l'appareil semble fausse, ce qui empêche de vérifier les signatures "
-                    + "DNS. Corrigez la date puis réessayez.";
+            return R.string.echec_date;
         }
         if (!reseauRepond()) {
-            return "Aucune réponse d'Internet. Vérifiez le Wi-Fi ou les données mobiles, puis réessayez.";
+            return R.string.echec_internet;
         }
         return r.chiffre
-                ? "Internet fonctionne, mais ce réseau semble bloquer le DNS chiffré (port 853). "
-                        + "Essayez le mode direct ou un autre fournisseur."
-                : "Internet fonctionne, mais ce réseau semble bloquer les requêtes DNS directes "
-                        + "(port 53). Essayez le mode chiffré, ou un autre réseau.";
+                ? R.string.echec_port853
+                : R.string.echec_port53;
     }
 
     private void suspendre() {
@@ -269,7 +277,7 @@ public final class ServiceDns extends VpnService {
         fermerTunnel();
         travail.removeCallbacks(controle);
         finPause = System.currentTimeMillis() + PAUSE_MS;
-        publier(Phase.PAUSE, "");
+        publier(Phase.PAUSE, 0);
         travail.postDelayed(finDePause, PAUSE_MS);
     }
 
@@ -285,8 +293,7 @@ public final class ServiceDns extends VpnService {
         // Ne pas couper un VPN lancé pendant la pause.
         if (VpnService.prepare(this) != null || !ouvrirTunnel()) {
             Reglages.voulu(this, false);
-            alerter("Un autre VPN est en service : le DNS local reste arrêté. Rouvrez l'appli pour "
-                    + "le réactiver.");
+            alerter(R.string.alerte_vpn_en_service);
             toutArreter();
             return;
         }
@@ -343,23 +350,22 @@ public final class ServiceDns extends VpnService {
             devenirActif();
         } else if (reseauRepond()) {
             if (enCours.secours) {
-                passerEnSecours("Ce réseau bloque le DNS local (Wi-Fi public à valider, ou réseau filtré).");
+                passerEnSecours(R.string.raison_reseau);
             } else {
-                publier(Phase.ACTIF, "Ce réseau bloque le DNS local et le secours est désactivé : "
-                        + "les sites peuvent ne pas s'ouvrir.");
+                publier(Phase.ACTIF, R.string.bloque_sans_secours);
             }
         } else if (phase == Phase.DEMARRAGE || phase == Phase.PAUSE) {
             // Pas d'Internet pour l'instant : le prochain réseau déclenchera un contrôle.
-            publier(Phase.ACTIF, "En attente d'une connexion à Internet.");
+            publier(Phase.ACTIF, R.string.attente_internet);
         }
     }
 
     private void devenirActif() {
         essaisSecours = 0;
-        publier(Phase.ACTIF, "");
+        publier(Phase.ACTIF, 0);
     }
 
-    private void passerEnSecours(String raison) {
+    private void passerEnSecours(int raison) {
         publier(Phase.SECOURS, raison);
         // Chaque minute au début, puis de moins en moins souvent pour ménager la batterie.
         // Un changement de réseau relance de toute façon un contrôle immédiat.
@@ -531,8 +537,8 @@ public final class ServiceDns extends VpnService {
 
     // --- Notifications ------------------------------------------------------------------
 
-    private void publier(Phase p, String texte) {
-        Log.i(JOURNAL, "état : " + p + (texte.isEmpty() ? "" : " (" + texte + ")"));
+    private void publier(Phase p, int texte) {
+        Log.i(JOURNAL, "état : " + p + (texte == 0 ? "" : " (" + getString(texte) + ")"));
         phase = p;
         detail = texte;
         if (p != Phase.INACTIF) {
@@ -560,9 +566,9 @@ public final class ServiceDns extends VpnService {
                 PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private Notification.Action bouton(String titre, String action) {
+    private Notification.Action bouton(int titre, String action) {
         PendingIntent p = PendingIntent.getService(this, 0, ordre(this, action), PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Action.Builder(null, titre, p).build();
+        return new Notification.Action.Builder(null, getString(titre), p).build();
     }
 
     private Notification notification() {
@@ -575,28 +581,29 @@ public final class ServiceDns extends VpnService {
                 .setShowWhen(false);
         switch (phase) {
             case ACTIF:
-                b.setContentTitle("DNS local actif").setContentText(detail)
-                        .addAction(bouton("Pause 15 min", PAUSE)).addAction(bouton("Arrêter", ARRETER));
+                b.setContentTitle(getString(R.string.notif_actif)).setContentText(detail == 0 ? "" : getString(detail))
+                        .addAction(bouton(R.string.action_pause, PAUSE)).addAction(bouton(R.string.action_arreter, ARRETER));
                 break;
             case SECOURS:
-                b.setContentTitle("DNS de secours utilisé").setContentText(detail)
-                        .addAction(bouton("Réessayer", REPRENDRE)).addAction(bouton("Arrêter", ARRETER));
+                b.setContentTitle(getString(R.string.secours_titre)).setContentText(detail == 0 ? "" : getString(detail))
+                        .addAction(bouton(R.string.action_reessayer, REPRENDRE)).addAction(bouton(R.string.action_arreter, ARRETER));
                 break;
             case PAUSE:
-                b.setContentTitle("DNS local en pause").setContentText("Reprise automatique au bout de 15 minutes.")
-                        .addAction(bouton("Reprendre", REPRENDRE)).addAction(bouton("Arrêter", ARRETER));
+                b.setContentTitle(getString(R.string.notif_pause)).setContentText(getString(R.string.notif_pause_texte))
+                        .addAction(bouton(R.string.action_reprendre, REPRENDRE)).addAction(bouton(R.string.action_arreter, ARRETER));
                 break;
             default:
-                b.setContentTitle("Mon DNS local").setContentText("Démarrage…");
+                b.setContentTitle("Mon DNS local").setContentText(getString(R.string.notif_demarrage));
         }
         return b.build();
     }
 
-    private void alerter(String texte) {
+    private void alerter(int message) {
+        String texte = getString(message);
         getSystemService(NotificationManager.class).notify(2, new Notification.Builder(this, CANAL_ALERTE)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(getColor(R.color.accent))
-                .setContentTitle("DNS local arrêté")
+                .setContentTitle(getString(R.string.alerte_titre))
                 .setContentText(texte)
                 .setStyle(new Notification.BigTextStyle().bigText(texte))
                 .setContentIntent(ouvrirAppli())

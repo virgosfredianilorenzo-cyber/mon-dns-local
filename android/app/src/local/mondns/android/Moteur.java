@@ -127,6 +127,9 @@ final class Moteur {
             // Vitesse
             "prefetch: yes", "prefetch-key: yes", "serve-expired: yes", "serve-expired-ttl: 86400",
             "serve-expired-client-timeout: 1800", "msg-cache-size: 8m", "rrset-cache-size: 16m",
+            // Certains réseaux annoncent un IPv6 qui ne mène nulle part : l'essayer en premier
+            // ferait perdre plusieurs secondes. IPv6 reste utilisé s'il est seul.
+            "prefer-ip4: yes",
             // Un téléphone change souvent de réseau : ne pas bouder longtemps un serveur.
             "infra-keep-probing: yes", "infra-host-ttl: 120", "so-sndbuf: 0",
             // Demande à Firefox de ne pas activer de lui-même son propre DNS (DoH).

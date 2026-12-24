@@ -16,7 +16,7 @@ public final class Tuile extends TileService {
         ServiceDns.Phase p = ServiceDns.phase;
         t.setState(p == ServiceDns.Phase.INACTIF || p == ServiceDns.Phase.PAUSE
                 ? Tile.STATE_INACTIVE : Tile.STATE_ACTIVE);
-        t.setLabel(p == ServiceDns.Phase.SECOURS ? "DNS de secours" : "DNS local");
+        t.setLabel(p == ServiceDns.Phase.SECOURS ? getString(R.string.tuile_secours) : getString(R.string.tuile));
         t.updateTile();
     }
 

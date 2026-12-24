@@ -10,22 +10,22 @@ final class Reglages {
     boolean secours = true;
 
     enum Fournisseur {
-        FDN("FDN", "Association française, sans publicité ni revente de données.",
+        FDN("FDN", R.string.fdn_detail,
                 "80.67.169.12@853#ns0.fdn.fr", "80.67.169.40@853#ns1.fdn.fr",
                 "2001:910:800::12@853#ns0.fdn.fr", "2001:910:800::40@853#ns1.fdn.fr"),
-        QUAD9("Quad9", "Fondation suisse. Bloque aussi les sites malveillants connus.",
+        QUAD9("Quad9", R.string.quad9_detail,
                 "9.9.9.9@853#dns.quad9.net", "149.112.112.112@853#dns.quad9.net",
                 "2620:fe::fe@853#dns.quad9.net", "2620:fe::9@853#dns.quad9.net"),
-        CLOUDFLARE("Cloudflare", "Entreprise américaine, réseau très rapide.",
+        CLOUDFLARE("Cloudflare", R.string.cloudflare_detail,
                 "1.1.1.1@853#cloudflare-dns.com", "1.0.0.1@853#cloudflare-dns.com",
                 "2606:4700:4700::1111@853#cloudflare-dns.com",
                 "2606:4700:4700::1001@853#cloudflare-dns.com");
 
         final String nom;
-        final String detail;
+        final int detail;
         final String[] adresses;
 
-        Fournisseur(String nom, String detail, String... adresses) {
+        Fournisseur(String nom, int detail, String... adresses) {
             this.nom = nom;
             this.detail = detail;
             this.adresses = adresses;

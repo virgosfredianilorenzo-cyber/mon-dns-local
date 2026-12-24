@@ -78,7 +78,7 @@ Pour désinstaller : `sudo apt purge mon-dns-local`. Votre DNS d'origine est ré
 
 ## Version Android
 
-Une version pour téléphones et tablettes (Android 8 ou plus récent) se trouve dans le dossier [`android`](android/README.md), avec son [APK à télécharger](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/android/dist/mon-dns-local-android_0.1.0.apk) et son guide d'installation.
+Une version pour téléphones et tablettes (Android 8 ou plus récent) se trouve dans le dossier [`android`](android/README.md), avec son [APK à télécharger](https://github.com/virgosfredianilorenzo-cyber/mon-dns-local/raw/main/android/dist/mon-dns-local-android_0.2.0.apk) et son guide d'installation.
 
 ## Licence
 

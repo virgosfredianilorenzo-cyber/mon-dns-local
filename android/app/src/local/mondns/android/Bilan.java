@@ -8,7 +8,6 @@ import android.os.Build;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /** Contrôles du bouton « Tester », expliqués en langage simple. */
@@ -44,36 +43,35 @@ final class Bilan {
         Moteur m = ServiceDns.moteur;
         ServiceDns.Phase phase = ServiceDns.phase;
         if (m == null || !m.vivant()) {
-            l.add(new Ligne(Niveau.ALERTE, "Le DNS local ne tourne pas",
-                    "Touchez « Activer », puis relancez le test."));
+            l.add(new Ligne(Niveau.ALERTE, c.getString(R.string.b_arrete),
+                    c.getString(R.string.b_arrete_t)));
             return l;
         }
-        l.add(new Ligne(Niveau.BON, "Le DNS local répond", "Unbound tourne sur cet appareil."));
+        l.add(new Ligne(Niveau.BON, c.getString(R.string.b_repond), c.getString(R.string.b_repond_t)));
 
         String prive = dnsPrive(c);
         long recues = ServiceDns.questionsRecues();
         if (prive != null) {
-            l.add(new Ligne(Niveau.ALERTE, "Le « DNS privé » d'Android le contourne",
-                    "Android envoie vos requêtes à " + prive + ". Dans Paramètres, Réseau et Internet, "
-                    + "DNS privé, choisissez « Automatique » ou « Désactivé »."));
+            l.add(new Ligne(Niveau.ALERTE, c.getString(R.string.b_prive),
+                    c.getString(R.string.b_prive_t, prive)));
         } else if (phase == ServiceDns.Phase.PAUSE) {
-            l.add(new Ligne(Niveau.INFO, "En pause", "Vos applis passent par le DNS du réseau."));
+            l.add(new Ligne(Niveau.INFO, c.getString(R.string.pause_titre), c.getString(R.string.b_pause_t)));
         } else if (phase == ServiceDns.Phase.SECOURS) {
-            l.add(new Ligne(Niveau.INFO, "DNS de secours utilisé",
-                    "Vos applis passent pour l'instant par le DNS du réseau."));
+            l.add(new Ligne(Niveau.INFO, c.getString(R.string.secours_titre),
+                    c.getString(R.string.b_secours_t)));
         } else if (recues > 0) {
-            l.add(new Ligne(Niveau.BON, "Vos applis l'utilisent",
-                    recues + (recues > 1 ? " questions reçues" : " question reçue") + " depuis la mise en route."));
+            l.add(new Ligne(Niveau.BON, c.getString(R.string.b_utilise),
+                    c.getResources().getQuantityString(R.plurals.b_utilise_t, (int) recues, (int) recues)));
         } else {
-            l.add(new Ligne(Niveau.INFO, "Aucune question reçue pour l'instant",
-                    "Ouvrez un site dans votre navigateur, puis relancez le test."));
+            l.add(new Ligne(Niveau.INFO, c.getString(R.string.b_aucune),
+                    c.getString(R.string.b_aucune_t)));
         }
 
         if (m.sort()) {
-            l.add(new Ligne(Niveau.BON, "Il trouve les sites", "Votre DNS local joint bien Internet."));
+            l.add(new Ligne(Niveau.BON, c.getString(R.string.b_trouve), c.getString(R.string.b_trouve_t)));
         } else {
-            l.add(new Ligne(Niveau.ALERTE, "Il ne trouve pas les sites",
-                    "Internet est coupé, ou ce réseau bloque votre DNS local."));
+            l.add(new Ligne(Niveau.ALERTE, c.getString(R.string.b_perdu),
+                    c.getString(R.string.b_perdu_t)));
             return l;
         }
 
@@ -86,38 +84,36 @@ final class Bilan {
             if (r != null && (connu == null || r.ms < connu.ms)) connu = r;
         }
         if (neuf != null && connu != null) {
-            l.add(new Ligne(Niveau.INFO, "Vitesse", String.format(Locale.FRANCE,
-                    "Nom jamais demandé : %.0f ms. Même nom, déjà en mémoire : %.1f ms.", neuf.ms, connu.ms)));
+            l.add(new Ligne(Niveau.INFO, c.getString(R.string.b_vitesse), c.getString(R.string.b_vitesse_t, neuf.ms, connu.ms)));
         }
 
         // Domaine de test dont la signature est volontairement fausse.
         Dns.Reponse faux = Dns.interroger(m.adresse, "dnssec-failed.org", 6000, false);
         Dns.Reponse brut = Dns.interroger(m.adresse, "dnssec-failed.org", 6000, true);
         if (faux != null && faux.code == Dns.SERVFAIL && brut != null && brut.trouve()) {
-            l.add(new Ligne(Niveau.BON, "Les réponses falsifiées sont rejetées",
-                    "Un domaine à la signature volontairement fausse a bien été refusé (DNSSEC)."));
+            l.add(new Ligne(Niveau.BON, c.getString(R.string.b_faux),
+                    c.getString(R.string.b_faux_t)));
         } else if (faux != null && faux.trouve()) {
-            l.add(new Ligne(Niveau.ALERTE, "Les signatures ne sont pas vérifiées",
-                    "Un domaine à la signature fausse a été accepté (DNSSEC inactif)."));
+            l.add(new Ligne(Niveau.ALERTE, c.getString(R.string.b_non_verif),
+                    c.getString(R.string.b_non_verif_t)));
         } else {
-            l.add(new Ligne(Niveau.INFO, "Signatures non testées",
-                    "Le domaine de test n'a pas répondu. Réessayez plus tard."));
+            l.add(new Ligne(Niveau.INFO, c.getString(R.string.b_non_teste),
+                    c.getString(R.string.b_non_teste_t)));
         }
 
         Reglages r = ServiceDns.enCours;
         if (r != null) {
             l.add(r.chiffre
-                    ? new Ligne(Niveau.INFO, "Mode chiffré",
-                            r.fournisseur.nom + " répond à vos requêtes et peut toutes les voir.")
-                    : new Ligne(Niveau.INFO, "Mode direct",
-                            "Aucun intermédiaire, mais les requêtes circulent en clair sur le réseau."));
+                    ? new Ligne(Niveau.INFO, c.getString(R.string.b_chiffre),
+                            c.getString(R.string.b_chiffre_t, r.fournisseur.nom))
+                    : new Ligne(Niveau.INFO, c.getString(R.string.b_direct),
+                            c.getString(R.string.b_direct_t)));
         }
 
         Map<String, String> s = m.statistiques();
         long total = nombre(s.get("total.num.queries"));
         if (total > 0) {
-            l.add(new Ligne(Niveau.INFO, "Mémoire", String.format(Locale.FRANCE,
-                    "%d %% des réponses étaient déjà connues de l'appareil.",
+            l.add(new Ligne(Niveau.INFO, c.getString(R.string.b_memoire), c.getString(R.string.b_memoire_t,
                     100 * nombre(s.get("total.num.cachehits")) / total)));
         }
         return l;

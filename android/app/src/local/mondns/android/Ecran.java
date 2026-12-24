@@ -94,24 +94,23 @@ public final class Ecran extends Activity {
         page.setPadding(dp(16), dp(16), dp(16), dp(24));
         page.addView(accueil());
         avis = carte(page);
-        texteDans(avis, "Le « DNS privé » d'Android contourne cette appli", 16, true, R.color.texte);
-        texteDans(avis, "Touchez le bouton, ouvrez « DNS privé » et choisissez « Automatique » ou « Désactivé ».",
+        texteDans(avis, getString(R.string.dns_prive_titre), 16, true, R.color.texte);
+        texteDans(avis, getString(R.string.dns_prive_texte),
                 14, false, R.color.texte2);
-        avis.addView(bouton("Ouvrir les paramètres réseau", false, v -> ouvrirParametresReseau()));
+        avis.addView(bouton(getString(R.string.ouvrir_parametres), false, v -> ouvrirParametresReseau()));
 
         LinearLayout c = carte(page);
-        texteDans(c, "Comment chercher les adresses des sites", 18, true, R.color.texte);
-        direct = radio(c, "Direct (conseillé)",
-                "Votre appareil interroge lui-même les serveurs d'Internet. Aucune entreprise ne centralise "
-                + "la liste des sites demandés, mais votre opérateur peut lire ces requêtes au passage.",
+        texteDans(c, getString(R.string.choix_titre), 18, true, R.color.texte);
+        direct = radio(c, getString(R.string.direct),
+                getString(R.string.direct_detail),
                 () -> choix.chiffre = false);
-        chiffre = radio(c, "Chiffré",
-                "Votre opérateur ne peut plus lire vos requêtes DNS, mais le fournisseur choisi les voit toutes.",
+        chiffre = radio(c, getString(R.string.chiffre),
+                getString(R.string.chiffre_detail),
                 () -> choix.chiffre = true);
         fournisseurs = colonne(c);
         fournisseurs.setPadding(dp(24), 0, 0, 0);
         for (Reglages.Fournisseur f : Reglages.Fournisseur.values()) {
-            radio(fournisseurs, f.nom, f.detail, () -> choix.fournisseur = f).setTag(f);
+            radio(fournisseurs, f.nom, getString(f.detail), () -> choix.fournisseur = f).setTag(f);
         }
 
         LinearLayout s = carte(page);
@@ -120,11 +119,10 @@ public final class Ecran extends Activity {
         LinearLayout textes = new LinearLayout(this);
         textes.setOrientation(LinearLayout.VERTICAL);
         ligne.addView(textes, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        texteDans(textes, "Ne jamais rester sans Internet", 16, true, R.color.texte);
-        texteDans(textes, "Si un réseau bloque votre DNS local (Wi-Fi d'hôtel…), utiliser le DNS de ce réseau "
-                + "en attendant, puis revenir automatiquement.", 14, false, R.color.texte2);
+        texteDans(textes, getString(R.string.secours_option), 16, true, R.color.texte);
+        texteDans(textes, getString(R.string.secours_option_detail), 14, false, R.color.texte2);
         secours = new Switch(this);
-        secours.setContentDescription("Ne jamais rester sans Internet");
+        secours.setContentDescription(getString(R.string.secours_option));
         secours.setPadding(dp(12), 0, 0, 0);
         secours.setMinimumHeight(dp(48));
         secours.setOnClickListener(v -> {
@@ -134,17 +132,17 @@ public final class Ecran extends Activity {
         ligne.addView(secours);
         ligne.setOnClickListener(v -> secours.performClick());
         s.addView(ligne);
-        appliquer = bouton("Appliquer les changements", true, v -> lancer());
+        appliquer = bouton(getString(R.string.appliquer), true, v -> lancer());
         page.addView(appliquer);
 
         LinearLayout t = carte(page);
-        texteDans(t, "Vérifier que tout va bien", 18, true, R.color.texte);
-        texteDans(t, "Quelques contrôles, expliqués simplement.", 14, false, R.color.texte2);
+        texteDans(t, getString(R.string.verifier_titre), 18, true, R.color.texte);
+        texteDans(t, getString(R.string.verifier_texte), 14, false, R.color.texte2);
         resultats = colonne(t);
-        tester = bouton("Tester", false, v -> lancerTest());
+        tester = bouton(getString(R.string.tester), false, v -> lancerTest());
         t.addView(tester);
 
-        page.addView(bouton("Ce qu'il faut savoir", false, v -> aide()));
+        page.addView(bouton(getString(R.string.aide_titre), false, v -> aide()));
 
         // Sur tablette, une colonne centrée reste plus lisible qu'un texte très large.
         FrameLayout centre = new FrameLayout(this) {
@@ -291,40 +289,39 @@ public final class Ecran extends Activity {
         int couleur = R.color.neutre;
         switch (p) {
             case ACTIF:
-                t = "Votre DNS local est actif";
-                d = !ServiceDns.detail.isEmpty() ? ServiceDns.detail
+                t = getString(R.string.actif_titre);
+                d = ServiceDns.detail != 0 ? getString(ServiceDns.detail)
                         : r != null && r.chiffre
-                        ? "Cet appareil garde les adresses en mémoire et demande les autres, en chiffré, à "
-                                + r.fournisseur.nom + "."
-                        : "Cet appareil cherche lui-même les adresses des sites et les garde en mémoire.";
-                b = "Revenir comme avant";
-                b2 = "Mettre en pause 15 minutes";
-                couleur = ServiceDns.detail.isEmpty() ? R.color.bon : R.color.alerte;
+                        ? getString(R.string.actif_chiffre, r.fournisseur.nom)
+                        : getString(R.string.actif_direct);
+                b = getString(R.string.revenir);
+                b2 = getString(R.string.mettre_en_pause);
+                couleur = ServiceDns.detail == 0 ? R.color.bon : R.color.alerte;
                 break;
             case SECOURS:
-                t = "DNS de secours utilisé";
-                d = ServiceDns.detail + " Le DNS du réseau prend le relais. De nouveaux essais ont lieu tout seuls.";
-                b = "Réessayer maintenant";
-                b2 = "Revenir comme avant";
+                t = getString(R.string.secours_titre);
+                d = getString(R.string.secours_suite, getString(ServiceDns.detail));
+                b = getString(R.string.reessayer_maintenant);
+                b2 = getString(R.string.revenir);
                 couleur = R.color.alerte;
                 break;
             case PAUSE:
-                t = "En pause";
+                t = getString(R.string.pause_titre);
                 long minutes = Math.max(1, (ServiceDns.finPause - System.currentTimeMillis() + 30_000) / 60_000);
-                d = "Le DNS du réseau est utilisé. Reprise automatique dans environ " + minutes + " min.";
-                b = "Reprendre maintenant";
-                b2 = "Revenir comme avant";
+                d = getString(R.string.pause_texte, minutes);
+                b = getString(R.string.reprendre_maintenant);
+                b2 = getString(R.string.revenir);
                 couleur = R.color.alerte;
                 break;
             case DEMARRAGE:
-                t = "Mise en route…";
-                d = ServiceDns.detail;
+                t = getString(R.string.mise_en_route);
+                d = ServiceDns.detail == 0 ? "" : getString(ServiceDns.detail);
                 b = null;
                 break;
             default:
-                t = "Votre DNS local est inactif";
-                d = "Vos sites sont cherchés par le DNS de votre réseau, en général celui de votre opérateur.";
-                b = "Activer";
+                t = getString(R.string.inactif_titre);
+                d = getString(R.string.inactif_texte);
+                b = getString(R.string.activer);
         }
         changer(titre, t);
         changer(texte, d);
@@ -348,7 +345,7 @@ public final class Ecran extends Activity {
         String e = ServiceDns.echec;
         if (e != null) {
             ServiceDns.echec = null;
-            message("Ça n'a pas marché", e);
+            message(getString(R.string.pas_marche), e);
         }
     }
 
@@ -399,12 +396,9 @@ public final class Ecran extends Activity {
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Android va demander une autorisation")
-                .setMessage("Pour changer de DNS, Android impose de passer par un « VPN ». Celui-ci reste dans "
-                        + "votre appareil : seules les questions DNS y entrent, et rien n'est envoyé à un serveur VPN.\n\n"
-                        + "Une petite clé s'affichera en haut de l'écran. Si vous utilisez déjà un autre VPN, "
-                        + "il sera coupé : Android n'en accepte qu'un à la fois.")
-                .setPositiveButton("Continuer", (d, q) -> {
+                .setTitle(getString(R.string.vpn_titre))
+                .setMessage(getString(R.string.vpn_texte))
+                .setPositiveButton(getString(R.string.continuer), (d, q) -> {
                     Intent i = VpnService.prepare(this);
                     if (i == null) {
                         demanderNotifications();
@@ -413,11 +407,10 @@ public final class Ecran extends Activity {
                     try {
                         startActivityForResult(i, DEMANDE_VPN);
                     } catch (ActivityNotFoundException e) {
-                        message("Impossible sur cet appareil", "Son fabricant a retiré la fonction VPN d'Android, "
-                                + "dont cette appli a besoin.");
+                        message(getString(R.string.impossible_titre), getString(R.string.impossible_texte));
                     }
                 })
-                .setNegativeButton("Annuler", null)
+                .setNegativeButton(getString(R.string.annuler), null)
                 .show();
     }
 
@@ -427,8 +420,7 @@ public final class Ecran extends Activity {
         if (resultat == RESULT_OK) {
             demanderNotifications();
         } else {
-            message("Autorisation refusée", "Rien n'a été modifié. Si Android n'a rien affiché, un autre VPN est "
-                    + "peut-être réglé en « VPN permanent » : désactivez ce réglage dans Paramètres, VPN.");
+            message(getString(R.string.refus_titre), getString(R.string.refus_texte));
         }
     }
 
@@ -455,7 +447,7 @@ public final class Ecran extends Activity {
 
     private void lancerTest() {
         testEnCours = true;
-        tester.setText("Test en cours…");
+        tester.setText(getString(R.string.test_en_cours));
         rafraichir();
         new Thread(() -> {
             List<Bilan.Ligne> l = Bilan.tester(getApplicationContext());
@@ -465,7 +457,7 @@ public final class Ecran extends Activity {
 
     private void montrerTest(List<Bilan.Ligne> lignes) {
         testEnCours = false;
-        tester.setText("Tester");
+        tester.setText(getString(R.string.tester));
         resultats.removeAllViews();
         for (Bilan.Ligne l : lignes) {
             String signe = l.niveau == Bilan.Niveau.BON ? "✓  " : l.niveau == Bilan.Niveau.INFO ? "•  " : "!  ";
@@ -486,7 +478,7 @@ public final class Ecran extends Activity {
 
     private void message(String t, String s) {
         if (!isFinishing()) {
-            new AlertDialog.Builder(this).setTitle(t).setMessage(s).setPositiveButton("Compris", null).show();
+            new AlertDialog.Builder(this).setTitle(t).setMessage(s).setPositiveButton(getString(R.string.compris), null).show();
         }
     }
 
@@ -497,19 +489,6 @@ public final class Ecran extends Activity {
         } catch (PackageManager.NameNotFoundException e) {
             // Impossible pour sa propre appli.
         }
-        message("Ce qu'il faut savoir",
-                "Un DNS traduit le nom d'un site en adresse. Avec cette appli, votre appareil s'en charge lui-même.\n\n"
-                + "• Le premier accès à un site peut être un peu plus lent, les suivants sont quasi instantanés.\n\n"
-                + "• En mode direct, vos requêtes DNS circulent en clair : votre opérateur peut les lire. Dans les deux "
-                + "modes, il voit aussi à quels serveurs vous vous connectez.\n\n"
-                + "• La clé « VPN » en haut de l'écran est normale. Elle ne cache pas votre adresse et ne chiffre pas "
-                + "votre navigation.\n\n"
-                + "• Un seul VPN à la fois : utilisez la pause avant d'en lancer un autre.\n\n"
-                + "• N'activez pas « Bloquer les connexions sans VPN » dans les paramètres d'Android : ce réglage "
-                + "couperait Internet.\n\n"
-                + "• Un navigateur réglé sur « DNS sécurisé » avec un fournisseur choisi contourne votre DNS local.\n\n"
-                + "• Les adresses comme « livebox.home » peuvent ne plus fonctionner : tapez l'adresse chiffrée de "
-                + "votre box, souvent 192.168.1.1.\n\n"
-                + "Version " + version + ". Contient Unbound (licence BSD), OpenSSL (Apache 2.0) et Expat (MIT).");
+        message(getString(R.string.aide_titre), getString(R.string.aide_texte, version));
     }
 }
